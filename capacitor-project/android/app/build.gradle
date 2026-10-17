@@ -820,8 +820,8 @@ android {
         // audio regeneration for all 7 language packs against the corrected
         // text, and text-rendering fixes (endnote superscript, quote
         // typography). Web assets and audio only, no native code changes.
-        versionCode 78
-        versionName "3.3.0"
+        versionCode 79
+        versionName "3.3.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -841,13 +841,7 @@ android {
     }
     buildTypes {
         release {
-            minifyEnabled false
-            // 'proguard-android.txt' bakes in -dontoptimize and is no longer
-            // accepted by newer AGP (blocks R8 optimizations); the current
-            // AGP/Gradle version wants 'proguard-android-optimize.txt'
-            // instead. minifyEnabled is false here regardless, so neither
-            // file actually does anything to this build yet -- this just
-            // satisfies AGP's validation at configuration time.
+            minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             // Use the release signing config when key.properties is present;
             // otherwise fall through to debug signing so the build doesn't

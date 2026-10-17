@@ -19,3 +19,18 @@
 # If you keep the line number information, uncomment this to
 # hide the original source file name.
 #-renamesourcefileattribute SourceFile
+
+# Jugalbandhi custom Capacitor plugins (called from JavaScript by name)
+-keep class com.jugalbandhi.audiopack.** { *; }
+-keep class com.jugalbandhi.crashreport.** { *; }
+
+# Capacitor plugin annotations and JS-callable methods
+-keepattributes *Annotation*
+-keepclassmembers class * {
+    @com.getcapacitor.PluginMethod public *;
+    @android.webkit.JavascriptInterface public *;
+}
+
+# Readable stack traces for the crash reporter
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
