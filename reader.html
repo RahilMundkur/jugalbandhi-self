@@ -245,6 +245,10 @@ body {
 }
 
 ::selection { background: var(--accent-soft); color: var(--ink); }
+/* Long-press on a paragraph: suppress the browser's own text selection (which on iOS
+   can grab the whole chapter) and highlight only the paragraph the action sheet applies to. */
+body.lp-pressing #chapter-body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#chapter-body p.lp-target, #chapter-body .translation-block.lp-target { background: var(--accent-soft); box-shadow: 0 0 0 6px var(--accent-soft); border-radius: 4px; }
 ::-moz-selection { background: var(--accent-soft); color: var(--ink); }
 
 /* Skip-to-content link for keyboard users */
@@ -1178,6 +1182,8 @@ body.side-by-side .tts-from-here-btn { top: -20px; }
   max-width: 140px;
 }
 #tts-controls label { white-space: nowrap; font-size: 0.7rem; }
+.a11y-select { background: var(--bg); border: 1px solid var(--border); border-radius: 6px; font-size: 0.8rem; color: var(--ink); padding: 4px 6px; max-width: 140px; }
+#reminder-row { gap: 8px; }
 .tts-sm-btn { font-size: 0.68rem; padding: 2px 6px; }
 #btn-tts-el { font-size: 0.7rem; padding: 3px 7px; }
 #btn-tts-el.el-active { color: var(--gold); border-color: var(--gold); }
@@ -1301,6 +1307,30 @@ body.dark .hl-para-pink{background:rgba(255,80,140,.1);}
 .annot-del-btn:hover{color:var(--red);}
 
 /* Per-chapter notes list — sits below the prev/next nav. */
+/* Reflection card + journal (3.5.0) */
+.reflect-card{margin:10px 0 0;}
+.reflect-toggle{background:none;border:none;padding:4px 0;font-size:0.68rem;letter-spacing:0.12em;color:var(--ink-light);cursor:pointer;font-family:var(--font-sans);opacity:0.8;}
+.reflect-toggle:hover{color:var(--gold);}
+.reflect-body{margin-top:6px;padding-inline-start:12px;border-inline-start:2px solid var(--border);}
+.reflect-prompt{font-family:var(--font-serif);font-style:italic;font-size:1rem;line-height:1.5;color:var(--ink-light);margin-bottom:8px;}
+.reflect-write{background:none;border:none;padding:0;font-size:0.68rem;color:var(--accent);cursor:pointer;text-decoration:underline;font-family:var(--font-sans);}
+.reflect-tag{font-style:italic;color:var(--ink-light);cursor:default !important;}
+#btn-reflections,#btn-reflect-questions{display:inline-block;margin:2px 4px 2px 0;background:none;border:none;padding:0;font-size:0.62rem;color:var(--accent);cursor:pointer;text-decoration:underline;font-family:var(--font-sans);}
+#reflections-backdrop{display:none;position:fixed;inset:0;z-index:1100;background:rgba(0,0,0,0.45);}
+#reflections-modal{display:none;position:fixed;left:0;right:0;bottom:0;z-index:1101;background:var(--surface);border-radius:20px 20px 0 0;max-height:80vh;overflow:hidden;box-shadow:0 -4px 32px rgba(0,0,0,0.18);}
+#reflections-modal .rf-head{display:flex;align-items:center;justify-content:space-between;padding:16px 20px 12px;border-bottom:1px solid var(--border);}
+#reflections-modal .rf-title{font-family:var(--font-serif);font-size:1.1rem;font-weight:600;color:var(--ink);}
+#reflections-modal .rf-body{padding:8px 20px calc(16px + env(safe-area-inset-bottom,0));overflow-y:auto;max-height:calc(80vh - 60px);}
+.rf-item{padding:12px 0;border-bottom:1px solid var(--border);}
+.rf-item:last-child{border-bottom:none;}
+.rf-ch{font-size:0.72rem;color:var(--gold);cursor:pointer;font-family:var(--font-sans);letter-spacing:0.04em;}
+.rq-q{font-family:var(--font-serif);font-size:1rem;line-height:1.5;color:var(--ink);margin:4px 0 2px;cursor:pointer;}
+.rq-q:hover{color:var(--gold);}
+.rf-prompt{font-size:0.8rem;color:var(--ink-light);font-style:italic;margin:3px 0 4px;}
+.rf-note{font-size:0.9rem;color:var(--ink);white-space:pre-wrap;}
+.rf-actions{margin-top:6px;}
+.rf-actions button{background:none;border:none;color:var(--ink-faint);cursor:pointer;font-size:0.95rem;padding:2px 8px 2px 0;}
+.rf-empty{padding:20px 0;color:var(--ink-light);font-size:0.9rem;}
 #chapter-notes-section{margin-top:36px;padding-top:20px;border-top:1px solid var(--border);}
 #chapter-notes-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
 #chapter-notes-heading{font-family:var(--font-sans);font-size:0.72rem;letter-spacing:0.12em;text-transform:uppercase;color:var(--ink-faint);font-weight:600;margin:0;}
@@ -1969,6 +1999,8 @@ body.focus-mode #focus-exit-btn { display: block; }
     <div class="progress-bar"><div class="progress-fill" id="progress-fill"></div></div>
     <div class="progress-label" id="progress-label">0 of 32 chapters</div>
     <button id="btn-random-chapter" onclick="openRandomChapter()" title="Open a random chapter" aria-label="Open a random chapter">✦ Anywhere</button>
+    <button id="btn-reflections" onclick="openReflections()" data-ui-key="rf_mine">My reflections</button>
+    <button id="btn-reflect-questions" onclick="openReflectQuestions()" data-ui-key="rf_appendix">AI Questions to Ponder</button>
     <button id="btn-export-data" onclick="exportBackupData()" title="Save a backup of your progress, highlights, and settings">Export backup</button>
     <button id="btn-import-data" onclick="importBackupData()" title="Restore progress, highlights, and settings from a backup file">Import backup</button>
     <input type="file" id="backup-file-input" accept="application/json,.json" style="display:none" onchange="_handleBackupFileSelected(event)">
@@ -2223,6 +2255,23 @@ body.focus-mode #focus-exit-btn { display: block; }
       <span class="a11y-switch-knob"></span>
     </button>
   </div>
+  <div class="a11y-row">
+    <span class="a11y-row-label" data-ui-key="sleepTimer">Sleep timer</span>
+    <select id="sleep-timer-select" class="a11y-select" onchange="setSleepTimer(this.value)" aria-label="Sleep timer for audio narration">
+      <option value="0">Off</option>
+      <option value="15">15 min</option>
+      <option value="30">30 min</option>
+      <option value="45">45 min</option>
+      <option value="60">60 min</option>
+    </select>
+  </div>
+  <div class="a11y-row" id="reminder-row" style="display:none">
+    <span class="a11y-row-label" data-ui-key="dailyReminder">Daily passage</span>
+    <button type="button" id="reminder-time" class="a11y-select" onclick="openReminderTimePicker()" aria-label="Reminder time">20:00</button>
+    <button id="btn-reminder" class="a11y-switch" onclick="toggleReminder()" role="switch" aria-checked="false" aria-label="Toggle daily passage reminder">
+      <span class="a11y-switch-knob"></span>
+    </button>
+  </div>
 </div>
 
 <!-- COMPLETION OVERLAY -->
@@ -2246,6 +2295,10 @@ body.focus-mode #focus-exit-btn { display: block; }
   <button type="button" class="action-sheet-btn" onclick="actionSheetCopy()">
     <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="9" rx="1.2" stroke="currentColor" stroke-width="1.2"/><path d="M3.5 3.5h6a1.2 1.2 0 0 1 1.2 1.2V6" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
     <span data-ui-key="copy">Copy</span>
+  </button>
+  <button type="button" class="action-sheet-btn" onclick="actionSheetShareImage()">
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true"><rect x="2" y="3" width="12" height="10" rx="1.5" stroke="currentColor" stroke-width="1.2"/><circle cx="6" cy="7" r="1.2" stroke="currentColor" stroke-width="1.1"/><path d="M2.5 12l3.5-3.2 2.5 2 2-1.6 3 2.8" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <span data-ui-key="shareImage">Share as image</span>
   </button>
 </div>
 
@@ -22360,6 +22413,7 @@ function openChapter(num) {
 
   // Notes left on paragraphs in this chapter, shown below the text.
   renderChapterNotes(num);
+  if (typeof _renderReflectCard === 'function') _renderReflectCard(num);
 
   // Nav — unified sequence: front matter → chapters → back matter
   renderChapterNav(num);
@@ -22985,16 +23039,42 @@ function renderStoredMatterTranslations(id) {
 // leftover unused strings there are harmless and not worth the risk of a
 // blind edit), but nothing reads them from there either.
 const _EN_UI = { sideBySide: 'Side by side', listen: 'Listen', pause: 'Pause', resume: 'Resume', translate: 'Translate', search: 'Search', note: 'Note', addNoteTitle: 'Add a Note', notePlaceholder: 'Your note…', cancel: 'Cancel', save: 'Save', close: 'Close', myNotes: 'My Notes', removeNote: 'Remove', copy: 'Copy', a11ySettings: 'Reading settings' };
+Object.assign(_EN_UI, { sleepTimer: 'Sleep timer', dailyReminder: 'Daily passage', shareImage: 'Share as image', off: 'Off', min: 'min' });
+Object.assign(_EN_UI, { t_set: 'Set' });
+Object.assign(_EN_UI, {"rf_appendix": "AI Questions to Ponder", "rf_title": "Ponder", "rf_write": "Write a reflection", "rf_tag": "Reflection", "rf_mine": "My reflections", "rf_none": "No reflections yet. Open a chapter and tap “Write a reflection”."});
+Object.assign(_EN_UI, {"t_sleepOff": "Sleep timer off", "t_sleepPaused": "Sleep timer — audio paused", "t_sleepIn": "Audio will pause in {n} min", "t_remAt": "Daily passage at {t}", "t_remOff": "Reminder off", "t_remAllow": "Allow notifications in system settings to enable reminders", "t_remFail": "Could not enable reminders"});
+// Labels for the 3.4 features (kept out of the large per-language ui blobs). All 35 translated languages are covered.
+const _NEW_UI = {"es": {"sleepTimer": "Temporizador de sueño", "dailyReminder": "Pasaje diario", "shareImage": "Compartir como imagen", "off": "No", "min": "min", "t_sleepOff": "Temporizador apagado", "t_sleepPaused": "Temporizador — audio en pausa", "t_sleepIn": "El audio se pausará en {n} min", "t_remAt": "Pasaje diario a las {t}", "t_remOff": "Recordatorio desactivado", "t_remAllow": "Permite las notificaciones en los ajustes del sistema para activar los recordatorios", "t_remFail": "No se pudieron activar los recordatorios", "t_set": "Establecer", "rf_appendix": "Preguntas de IA para meditar", "rf_title": "Medita", "rf_write": "Escribir una reflexión", "rf_tag": "Reflexión", "rf_mine": "Mis reflexiones", "rf_none": "Aún no hay reflexiones. Abre un capítulo y toca «Escribir una reflexión»."}, "fr": {"sleepTimer": "Minuterie de sommeil", "dailyReminder": "Passage quotidien", "shareImage": "Partager en image", "off": "Désactivé", "min": "min", "t_sleepOff": "Minuterie désactivée", "t_sleepPaused": "Minuterie — audio en pause", "t_sleepIn": "L'audio se mettra en pause dans {n} min", "t_remAt": "Passage quotidien à {t}", "t_remOff": "Rappel désactivé", "t_remAllow": "Autorisez les notifications dans les réglages système pour activer les rappels", "t_remFail": "Impossible d'activer les rappels", "t_set": "Définir", "rf_appendix": "Questions de l’IA à méditer", "rf_title": "Méditer", "rf_write": "Écrire une réflexion", "rf_tag": "Réflexion", "rf_mine": "Mes réflexions", "rf_none": "Aucune réflexion pour l'instant. Ouvrez un chapitre et touchez « Écrire une réflexion »."}, "de": {"sleepTimer": "Einschlaftimer", "dailyReminder": "Tägliche Passage", "shareImage": "Als Bild teilen", "off": "Aus", "min": "Min.", "t_sleepOff": "Timer aus", "t_sleepPaused": "Timer — Audio pausiert", "t_sleepIn": "Audio pausiert in {n} Min.", "t_remAt": "Tägliche Passage um {t}", "t_remOff": "Erinnerung aus", "t_remAllow": "Erlaube Benachrichtigungen in den Systemeinstellungen, um Erinnerungen zu aktivieren", "t_remFail": "Erinnerungen konnten nicht aktiviert werden", "t_set": "Festlegen", "rf_appendix": "KI-Fragen zum Sinnieren", "rf_title": "Sinnieren", "rf_write": "Eine Reflexion schreiben", "rf_tag": "Reflexion", "rf_mine": "Meine Reflexionen", "rf_none": "Noch keine Reflexionen. Öffne ein Kapitel und tippe auf „Eine Reflexion schreiben“."}, "it": {"sleepTimer": "Timer di spegnimento", "dailyReminder": "Brano quotidiano", "shareImage": "Condividi come immagine", "off": "Off", "min": "min", "t_sleepOff": "Timer disattivato", "t_sleepPaused": "Timer — audio in pausa", "t_sleepIn": "L'audio si fermerà tra {n} min", "t_remAt": "Brano quotidiano alle {t}", "t_remOff": "Promemoria disattivato", "t_remAllow": "Consenti le notifiche nelle impostazioni di sistema per attivare i promemoria", "t_remFail": "Impossibile attivare i promemoria", "t_set": "Imposta", "rf_appendix": "Domande dell’IA su cui meditare", "rf_title": "Medita", "rf_write": "Scrivi una riflessione", "rf_tag": "Riflessione", "rf_mine": "Le mie riflessioni", "rf_none": "Nessuna riflessione per ora. Apri un capitolo e tocca «Scrivi una riflessione»."}, "pt": {"sleepTimer": "Temporizador de sono", "dailyReminder": "Passagem diária", "shareImage": "Partilhar como imagem", "off": "Desligado", "min": "min", "t_sleepOff": "Temporizador desligado", "t_sleepPaused": "Temporizador — áudio em pausa", "t_sleepIn": "O áudio vai pausar em {n} min", "t_remAt": "Passagem diária às {t}", "t_remOff": "Lembrete desligado", "t_remAllow": "Permita as notificações nas definições do sistema para ativar os lembretes", "t_remFail": "Não foi possível ativar os lembretes", "t_set": "Definir", "rf_appendix": "Perguntas de IA para ponderar", "rf_title": "Ponderar", "rf_write": "Escrever uma reflexão", "rf_tag": "Reflexão", "rf_mine": "Minhas reflexões", "rf_none": "Ainda não há reflexões. Abra um capítulo e toque em «Escrever uma reflexão»."}, "ru": {"sleepTimer": "Таймер сна", "dailyReminder": "Ежедневный отрывок", "shareImage": "Поделиться картинкой", "off": "Выкл.", "min": "мин", "t_sleepOff": "Таймер сна выключен", "t_sleepPaused": "Таймер сна — аудио приостановлено", "t_sleepIn": "Аудио приостановится через {n} мин", "t_remAt": "Ежедневный отрывок в {t}", "t_remOff": "Напоминание выключено", "t_remAllow": "Разрешите уведомления в настройках системы, чтобы включить напоминания", "t_remFail": "Не удалось включить напоминания", "t_set": "Установить", "rf_appendix": "Вопросы ИИ для размышления", "rf_title": "Поразмыслить", "rf_write": "Написать размышление", "rf_tag": "Размышление", "rf_mine": "Мои размышления", "rf_none": "Пока нет размышлений. Откройте главу и нажмите «Написать размышление»."}, "zh": {"sleepTimer": "睡眠定时", "dailyReminder": "每日段落", "shareImage": "分享为图片", "off": "关闭", "min": "分钟", "t_sleepOff": "睡眠定时已关闭", "t_sleepPaused": "睡眠定时——音频已暂停", "t_sleepIn": "音频将在 {n} 分钟后暂停", "t_remAt": "每日段落将于 {t} 提醒", "t_remOff": "提醒已关闭", "t_remAllow": "请在系统设置中允许通知以启用提醒", "t_remFail": "无法启用提醒", "t_set": "设定", "rf_appendix": "AI 思索问题", "rf_title": "思索", "rf_write": "写下反思", "rf_tag": "反思", "rf_mine": "我的反思", "rf_none": "还没有反思。打开某一章，点按“写下反思”。"}, "ja": {"sleepTimer": "スリープタイマー", "dailyReminder": "毎日の一節", "shareImage": "画像として共有", "off": "オフ", "min": "分", "t_sleepOff": "スリープタイマーをオフにしました", "t_sleepPaused": "スリープタイマー — 音声を一時停止しました", "t_sleepIn": "{n}分後に音声を一時停止します", "t_remAt": "毎日の一節を {t} にお知らせします", "t_remOff": "リマインダーをオフにしました", "t_remAllow": "リマインダーを有効にするには、システム設定で通知を許可してください", "t_remFail": "リマインダーを有効にできませんでした", "t_set": "設定", "rf_appendix": "AIの思索のための問い", "rf_title": "思索", "rf_write": "内省を書く", "rf_tag": "内省", "rf_mine": "私の内省", "rf_none": "まだ内省がありません。章を開いて「内省を書く」をタップしてください。"}, "ko": {"sleepTimer": "취침 타이머", "dailyReminder": "매일 구절", "shareImage": "이미지로 공유", "off": "끔", "min": "분", "t_sleepOff": "취침 타이머 꺼짐", "t_sleepPaused": "취침 타이머 — 오디오 일시정지됨", "t_sleepIn": "{n}분 후 오디오가 일시정지됩니다", "t_remAt": "매일 구절 알림 시간: {t}", "t_remOff": "알림 꺼짐", "t_remAllow": "알림을 켜려면 시스템 설정에서 알림을 허용하세요", "t_remFail": "알림을 켤 수 없습니다", "t_set": "설정", "rf_appendix": "AI가 건넨 곰곰이 생각할 질문", "rf_title": "곰곰이 생각", "rf_write": "성찰 쓰기", "rf_tag": "성찰", "rf_mine": "내 성찰", "rf_none": "아직 성찰이 없습니다. 장을 열고 ‘성찰 쓰기’를 누르세요."}, "ar": {"sleepTimer": "مؤقّت النوم", "dailyReminder": "مقطع يومي", "shareImage": "مشاركة كصورة", "off": "إيقاف", "min": "د", "t_sleepOff": "تم إيقاف مؤقّت النوم", "t_sleepPaused": "مؤقّت النوم — تم إيقاف الصوت مؤقتًا", "t_sleepIn": "سيتوقف الصوت مؤقتًا بعد {n} د", "t_remAt": "المقطع اليومي عند {t}", "t_remOff": "تم إيقاف التذكير", "t_remAllow": "اسمح بالإشعارات من إعدادات النظام لتفعيل التذكيرات", "t_remFail": "تعذّر تفعيل التذكيرات", "t_set": "تعيين", "rf_appendix": "أسئلة الذكاء الاصطناعي للتفكّر", "rf_title": "تفكّر", "rf_write": "اكتب تأمّلًا", "rf_tag": "تأمّل", "rf_mine": "تأمّلاتي", "rf_none": "لا توجد تأمّلات بعد. افتح فصلًا واضغط «اكتب تأمّلًا»."}, "hi": {"sleepTimer": "स्लीप टाइमर", "dailyReminder": "रोज़ का अंश", "shareImage": "छवि के रूप में साझा करें", "off": "बंद", "min": "मिनट", "t_sleepOff": "स्लीप टाइमर बंद", "t_sleepPaused": "स्लीप टाइमर — ऑडियो रोका गया", "t_sleepIn": "ऑडियो {n} मिनट में रुकेगा", "t_remAt": "रोज़ का अंश {t} बजे", "t_remOff": "रिमाइंडर बंद", "t_remAllow": "रिमाइंडर चालू करने के लिए सिस्टम सेटिंग में सूचनाएँ अनुमति दें", "t_remFail": "रिमाइंडर चालू नहीं हो सके", "t_set": "सेट करें", "rf_appendix": "AI के मनन प्रश्न", "rf_title": "मनन", "rf_write": "चिंतन लिखें", "rf_tag": "चिंतन", "rf_mine": "मेरे चिंतन", "rf_none": "अभी कोई चिंतन नहीं है। कोई अध्याय खोलें और “चिंतन लिखें” पर टैप करें।"}, "nl": {"sleepTimer": "Slaaptimer", "dailyReminder": "Dagelijkse passage", "shareImage": "Delen als afbeelding", "off": "Uit", "min": "min", "t_sleepOff": "Slaaptimer uit", "t_sleepPaused": "Slaaptimer — audio gepauzeerd", "t_sleepIn": "Audio pauzeert over {n} min", "t_remAt": "Dagelijkse passage om {t}", "t_remOff": "Herinnering uit", "t_remAllow": "Sta meldingen toe in de systeeminstellingen om herinneringen in te schakelen", "t_remFail": "Herinneringen konden niet worden ingeschakeld", "t_set": "Instellen", "rf_appendix": "AI-vragen om over te mijmeren", "rf_title": "Mijmeren", "rf_write": "Een overpeinzing schrijven", "rf_tag": "Overpeinzing", "rf_mine": "Mijn overpeinzingen", "rf_none": "Nog geen overpeinzingen. Open een hoofdstuk en tik op ‘Een overpeinzing schrijven’."}, "pl": {"sleepTimer": "Wyłącznik czasowy", "dailyReminder": "Fragment dnia", "shareImage": "Udostępnij jako obraz", "off": "Wył.", "min": "min", "t_sleepOff": "Wyłącznik czasowy wyłączony", "t_sleepPaused": "Wyłącznik czasowy — audio wstrzymane", "t_sleepIn": "Audio zostanie wstrzymane za {n} min", "t_remAt": "Fragment dnia o {t}", "t_remOff": "Przypomnienie wyłączone", "t_remAllow": "Zezwól na powiadomienia w ustawieniach systemu, aby włączyć przypomnienia", "t_remFail": "Nie udało się włączyć przypomnień", "t_set": "Ustaw", "rf_appendix": "Pytania AI do rozważenia", "rf_title": "Rozważ", "rf_write": "Napisz refleksję", "rf_tag": "Refleksja", "rf_mine": "Moje refleksje", "rf_none": "Nie ma jeszcze refleksji. Otwórz rozdział i dotknij „Napisz refleksję”."}, "sv": {"sleepTimer": "Insomningstimer", "dailyReminder": "Dagligt stycke", "shareImage": "Dela som bild", "off": "Av", "min": "min", "t_sleepOff": "Insomningstimer av", "t_sleepPaused": "Insomningstimer — ljudet pausat", "t_sleepIn": "Ljudet pausas om {n} min", "t_remAt": "Dagligt stycke kl. {t}", "t_remOff": "Påminnelse av", "t_remAllow": "Tillåt aviseringar i systeminställningarna för att aktivera påminnelser", "t_remFail": "Det gick inte att aktivera påminnelser", "t_set": "Ange", "rf_appendix": "AI-frågor att fundera över", "rf_title": "Fundera", "rf_write": "Skriv en reflektion", "rf_tag": "Reflektion", "rf_mine": "Mina reflektioner", "rf_none": "Inga reflektioner än. Öppna ett kapitel och tryck på ”Skriv en reflektion”."}, "tr": {"sleepTimer": "Uyku zamanlayıcısı", "dailyReminder": "Günlük pasaj", "shareImage": "Resim olarak paylaş", "off": "Kapalı", "min": "dk", "t_sleepOff": "Uyku zamanlayıcısı kapalı", "t_sleepPaused": "Uyku zamanlayıcısı — ses duraklatıldı", "t_sleepIn": "Ses {n} dk sonra duraklayacak", "t_remAt": "Günlük pasaj saat {t}", "t_remOff": "Hatırlatıcı kapalı", "t_remAllow": "Hatırlatıcıları açmak için sistem ayarlarında bildirimlere izin verin", "t_remFail": "Hatırlatıcılar etkinleştirilemedi", "t_set": "Ayarla", "rf_appendix": "Yapay Zekâ Tefekkür Soruları", "rf_title": "Tefekkür", "rf_write": "Bir yansıma yaz", "rf_tag": "Yansıma", "rf_mine": "Yansımalarım", "rf_none": "Henüz yansıma yok. Bir bölüm açın ve “Bir yansıma yaz”a dokunun."}, "id": {"sleepTimer": "Pengatur waktu tidur", "dailyReminder": "Kutipan harian", "shareImage": "Bagikan sebagai gambar", "off": "Mati", "min": "mnt", "t_sleepOff": "Pengatur waktu tidur mati", "t_sleepPaused": "Pengatur waktu tidur — audio dijeda", "t_sleepIn": "Audio akan dijeda dalam {n} mnt", "t_remAt": "Kutipan harian pukul {t}", "t_remOff": "Pengingat mati", "t_remAllow": "Izinkan notifikasi di pengaturan sistem untuk mengaktifkan pengingat", "t_remFail": "Tidak dapat mengaktifkan pengingat", "t_set": "Atur", "rf_appendix": "Pertanyaan AI untuk Direnungi", "rf_title": "Renungi", "rf_write": "Tulis refleksi", "rf_tag": "Refleksi", "rf_mine": "Refleksi saya", "rf_none": "Belum ada refleksi. Buka bab dan ketuk “Tulis refleksi”."}, "uk": {"sleepTimer": "Таймер сну", "dailyReminder": "Щоденний уривок", "shareImage": "Поділитися зображенням", "off": "Вимк.", "min": "хв", "t_sleepOff": "Таймер сну вимкнено", "t_sleepPaused": "Таймер сну — аудіо призупинено", "t_sleepIn": "Аудіо призупиниться через {n} хв", "t_remAt": "Щоденний уривок о {t}", "t_remOff": "Нагадування вимкнено", "t_remAllow": "Дозвольте сповіщення в налаштуваннях системи, щоб увімкнути нагадування", "t_remFail": "Не вдалося увімкнути нагадування", "t_set": "Встановити", "rf_appendix": "Питання ШІ для міркування", "rf_title": "Поміркувати", "rf_write": "Написати роздум", "rf_tag": "Роздум", "rf_mine": "Мої роздуми", "rf_none": "Поки що немає роздумів. Відкрийте розділ і торкніться «Написати роздум»."}, "zh-tw": {"sleepTimer": "睡眠計時", "dailyReminder": "每日段落", "shareImage": "分享為圖片", "off": "關閉", "min": "分鐘", "t_sleepOff": "睡眠計時已關閉", "t_sleepPaused": "睡眠計時——音訊已暫停", "t_sleepIn": "音訊將在 {n} 分鐘後暫停", "t_remAt": "每日段落將於 {t} 提醒", "t_remOff": "提醒已關閉", "t_remAllow": "請在系統設定中允許通知以啟用提醒", "t_remFail": "無法啟用提醒", "t_set": "設定", "rf_appendix": "AI 思索問題", "rf_title": "思索", "rf_write": "寫下反思", "rf_tag": "反思", "rf_mine": "我的反思", "rf_none": "目前還沒有反思。開啟某一章，點按「寫下反思」。"}, "th": {"sleepTimer": "ตั้งเวลาปิดเสียง", "dailyReminder": "ข้อความประจำวัน", "shareImage": "แชร์เป็นรูปภาพ", "off": "ปิด", "min": "นาที", "t_sleepOff": "ปิดตั้งเวลาปิดเสียงแล้ว", "t_sleepPaused": "ตั้งเวลาปิดเสียง — หยุดเสียงชั่วคราวแล้ว", "t_sleepIn": "เสียงจะหยุดชั่วคราวใน {n} นาที", "t_remAt": "ข้อความประจำวันเวลา {t}", "t_remOff": "ปิดการเตือนแล้ว", "t_remAllow": "โปรดอนุญาตการแจ้งเตือนในการตั้งค่าระบบเพื่อเปิดการเตือน", "t_remFail": "ไม่สามารถเปิดการเตือนได้", "t_set": "ตั้งค่า", "rf_appendix": "คำถาม AI ให้ใคร่ครวญ", "rf_title": "ใคร่ครวญ", "rf_write": "เขียนบทไตร่ตรอง", "rf_tag": "บทไตร่ตรอง", "rf_mine": "บทไตร่ตรองของฉัน", "rf_none": "ยังไม่มีบทไตร่ตรอง เปิดบทใดก็ได้แล้วแตะ “เขียนบทไตร่ตรอง”"}, "he": {"sleepTimer": "טיימר שינה", "dailyReminder": "קטע יומי", "shareImage": "שיתוף כתמונה", "off": "כבוי", "min": "דק׳", "t_sleepOff": "טיימר השינה כבוי", "t_sleepPaused": "טיימר שינה — השמע הושהה", "t_sleepIn": "השמע יושהה בעוד {n} דק׳", "t_remAt": "קטע יומי בשעה {t}", "t_remOff": "התזכורת כבויה", "t_remAllow": "אפשרו התראות בהגדרות המערכת כדי להפעיל תזכורות", "t_remFail": "לא ניתן היה להפעיל תזכורות", "t_set": "הגדר", "rf_appendix": "שאלות AI להרהור", "rf_title": "הרהור", "rf_write": "כתיבת הרהור", "rf_tag": "הרהור", "rf_mine": "ההרהורים שלי", "rf_none": "אין עדיין הרהורים. פתחו פרק והקישו על \"כתיבת הרהור\"."}, "mr": {"sleepTimer": "स्लीप टायमर", "dailyReminder": "दैनिक उतारा", "shareImage": "प्रतिमा म्हणून शेअर करा", "off": "बंद", "min": "मि.", "t_sleepOff": "स्लीप टायमर बंद", "t_sleepPaused": "स्लीप टायमर — ऑडिओ थांबवला", "t_sleepIn": "ऑडिओ {n} मिनिटांत थांबेल", "t_remAt": "दैनिक उतारा {t} वाजता", "t_remOff": "रिमाइंडर बंद", "t_remAllow": "रिमाइंडर सुरू करण्यासाठी सिस्टम सेटिंग्जमध्ये सूचनांना परवानगी द्या", "t_remFail": "रिमाइंडर सुरू करता आले नाहीत", "t_set": "सेट करा", "rf_appendix": "AI चे मननासाठी प्रश्न", "rf_title": "मनन", "rf_write": "चिंतन लिहा", "rf_tag": "चिंतन", "rf_mine": "माझी चिंतने", "rf_none": "अजून चिंतने नाहीत. एखादे प्रकरण उघडा आणि “चिंतन लिहा” वर टॅप करा."}, "gu": {"sleepTimer": "સ્લીપ ટાઈમર", "dailyReminder": "દૈનિક ફકરો", "shareImage": "છબી તરીકે શેર કરો", "off": "બંધ", "min": "મિનિટ", "t_sleepOff": "સ્લીપ ટાઈમર બંધ", "t_sleepPaused": "સ્લીપ ટાઈમર — ઓડિયો થોભાવ્યો", "t_sleepIn": "ઓડિયો {n} મિનિટમાં થોભશે", "t_remAt": "દૈનિક ફકરો {t} વાગ્યે", "t_remOff": "રિમાઇન્ડર બંધ", "t_remAllow": "રિમાઇન્ડર ચાલુ કરવા સિસ્ટમ સેટિંગ્સમાં સૂચનાઓની મંજૂરી આપો", "t_remFail": "રિમાઇન્ડર ચાલુ કરી શકાયા નથી", "t_set": "સેટ કરો", "rf_appendix": "AI ના મનન માટેના પ્રશ્નો", "rf_title": "મનન", "rf_write": "ચિંતન લખો", "rf_tag": "ચિંતન", "rf_mine": "મારા ચિંતન", "rf_none": "હજી કોઈ ચિંતન નથી. કોઈ પ્રકરણ ખોલો અને “ચિંતન લખો” પર ટૅપ કરો."}, "el": {"sleepTimer": "Χρονοδιακόπτης ύπνου", "dailyReminder": "Καθημερινό απόσπασμα", "shareImage": "Κοινοποίηση ως εικόνα", "off": "Ανενεργό", "min": "λεπτά", "t_sleepOff": "Ο χρονοδιακόπτης ύπνου απενεργοποιήθηκε", "t_sleepPaused": "Χρονοδιακόπτης ύπνου — ο ήχος σταμάτησε", "t_sleepIn": "Ο ήχος θα σταματήσει σε {n} λεπτά", "t_remAt": "Καθημερινό απόσπασμα στις {t}", "t_remOff": "Η υπενθύμιση απενεργοποιήθηκε", "t_remAllow": "Επιτρέψτε τις ειδοποιήσεις στις ρυθμίσεις συστήματος για να ενεργοποιήσετε τις υπενθυμίσεις", "t_remFail": "Δεν ήταν δυνατή η ενεργοποίηση των υπενθυμίσεων", "t_set": "Ορισμός", "rf_appendix": "Ερωτήματα AI για σκέψη", "rf_title": "Σκέψου", "rf_write": "Γράψε έναν στοχασμό", "rf_tag": "Στοχασμός", "rf_mine": "Οι στοχασμοί μου", "rf_none": "Δεν υπάρχουν στοχασμοί ακόμη. Ανοίξτε ένα κεφάλαιο και πατήστε «Γράψε έναν στοχασμό»."}, "ur": {"sleepTimer": "سلیپ ٹائمر", "dailyReminder": "روزانہ اقتباس", "shareImage": "تصویر کے طور پر شیئر کریں", "off": "بند", "min": "منٹ", "t_sleepOff": "سلیپ ٹائمر بند", "t_sleepPaused": "سلیپ ٹائمر — آڈیو روک دیا گیا", "t_sleepIn": "آڈیو {n} منٹ میں رک جائے گا", "t_remAt": "روزانہ اقتباس {t} بجے", "t_remOff": "یاد دہانی بند", "t_remAllow": "یاد دہانیاں فعال کرنے کے لیے سسٹم سیٹنگز میں اطلاعات کی اجازت دیں", "t_remFail": "یاد دہانیاں فعال نہیں ہو سکیں", "t_set": "سیٹ کریں", "rf_appendix": "AI کے غور کے سوالات", "rf_title": "غور", "rf_write": "غور و فکر لکھیں", "rf_tag": "غور و فکر", "rf_mine": "میرے غور و فکر", "rf_none": "ابھی کوئی غور و فکر نہیں۔ کوئی باب کھولیں اور «غور و فکر لکھیں» پر ٹیپ کریں۔"}, "fa": {"sleepTimer": "زمان‌سنج خواب", "dailyReminder": "قطعه روزانه", "shareImage": "اشتراک‌گذاری به‌صورت تصویر", "off": "خاموش", "min": "دقیقه", "t_sleepOff": "زمان‌سنج خواب خاموش شد", "t_sleepPaused": "زمان‌سنج خواب — صدا متوقف شد", "t_sleepIn": "صدا تا {n} دقیقه دیگر متوقف می‌شود", "t_remAt": "قطعه روزانه ساعت {t}", "t_remOff": "یادآور خاموش شد", "t_remAllow": "برای فعال‌سازی یادآورها، اعلان‌ها را در تنظیمات سیستم مجاز کنید", "t_remFail": "فعال‌سازی یادآورها ممکن نشد", "t_set": "تنظیم", "rf_appendix": "پرسش‌های هوش مصنوعی برای اندیشیدن", "rf_title": "اندیشه", "rf_write": "نوشتن تأمل", "rf_tag": "تأمل", "rf_mine": "تأمل‌های من", "rf_none": "هنوز تأملی نیست. فصلی را باز کنید و روی «نوشتن تأمل» بزنید."}, "ta": {"sleepTimer": "தூக்க நேரங்காட்டி", "dailyReminder": "தினசரி பகுதி", "shareImage": "படமாகப் பகிர்", "off": "அணை", "min": "நிமி", "t_sleepOff": "தூக்க நேரங்காட்டி நிறுத்தம்", "t_sleepPaused": "தூக்க நேரங்காட்டி — ஒலி இடைநிறுத்தப்பட்டது", "t_sleepIn": "ஒலி {n} நிமிடத்தில் இடைநிற்கும்", "t_remAt": "தினசரி பகுதி {t} மணிக்கு", "t_remOff": "நினைவூட்டல் நிறுத்தம்", "t_remAllow": "நினைவூட்டல்களை இயக்க கணினி அமைப்புகளில் அறிவிப்புகளை அனுமதிக்கவும்", "t_remFail": "நினைவூட்டல்களை இயக்க முடியவில்லை", "t_set": "அமை", "rf_appendix": "AI யோசிக்க வேண்டிய கேள்விகள்", "rf_title": "யோசி", "rf_write": "சிந்தனை எழுது", "rf_tag": "சிந்தனை", "rf_mine": "என் சிந்தனைகள்", "rf_none": "இன்னும் சிந்தனைகள் இல்லை. ஒரு அத்தியாயத்தைத் திறந்து “சிந்தனை எழுது” என்பதைத் தட்டவும்."}, "te": {"sleepTimer": "స్లీప్ టైమర్", "dailyReminder": "రోజువారీ భాగం", "shareImage": "చిత్రంగా షేర్ చేయండి", "off": "ఆఫ్", "min": "నిమి", "t_sleepOff": "స్లీప్ టైమర్ ఆఫ్", "t_sleepPaused": "స్లీప్ టైమర్ — ఆడియో పాజ్ అయింది", "t_sleepIn": "ఆడియో {n} నిమిషాల్లో పాజ్ అవుతుంది", "t_remAt": "రోజువారీ భాగం {t} కి", "t_remOff": "రిమైండర్ ఆఫ్", "t_remAllow": "రిమైండర్లను ప్రారంభించడానికి సిస్టమ్ సెట్టింగ్‌లలో నోటిఫికేషన్‌లను అనుమతించండి", "t_remFail": "రిమైండర్లను ప్రారంభించలేకపోయాం", "t_set": "సెట్ చేయి", "rf_appendix": "AI మననం చేయవలసిన ప్రశ్నలు", "rf_title": "మననం", "rf_write": "ఆలోచన రాయండి", "rf_tag": "ఆలోచన", "rf_mine": "నా ఆలోచనలు", "rf_none": "ఇంకా ఆలోచనలు లేవు. ఒక అధ్యాయం తెరిచి “ఆలోచన రాయండి” నొక్కండి."}, "bn": {"sleepTimer": "স্লিপ টাইমার", "dailyReminder": "দৈনিক অংশ", "shareImage": "ছবি হিসেবে শেয়ার করুন", "off": "বন্ধ", "min": "মিনিট", "t_sleepOff": "স্লিপ টাইমার বন্ধ", "t_sleepPaused": "স্লিপ টাইমার — অডিও থামানো হয়েছে", "t_sleepIn": "অডিও {n} মিনিটে থামবে", "t_remAt": "দৈনিক অংশ {t}-এ", "t_remOff": "রিমাইন্ডার বন্ধ", "t_remAllow": "রিমাইন্ডার চালু করতে সিস্টেম সেটিংসে বিজ্ঞপ্তির অনুমতি দিন", "t_remFail": "রিমাইন্ডার চালু করা যায়নি", "t_set": "সেট করুন", "rf_appendix": "AI-এর মননের প্রশ্ন", "rf_title": "মনন", "rf_write": "ভাবনা লিখুন", "rf_tag": "ভাবনা", "rf_mine": "আমার ভাবনা", "rf_none": "এখনও কোনো ভাবনা নেই। একটি অধ্যায় খুলে “ভাবনা লিখুন” চাপুন।"}, "ml": {"sleepTimer": "സ്ലീപ് ടൈമർ", "dailyReminder": "ദിവസേനയുള്ള ഭാഗം", "shareImage": "ചിത്രമായി പങ്കിടുക", "off": "ഓഫ്", "min": "മിനിറ്റ്", "t_sleepOff": "സ്ലീപ് ടൈമർ ഓഫ്", "t_sleepPaused": "സ്ലീപ് ടൈമർ — ഓഡിയോ താൽക്കാലികമായി നിർത്തി", "t_sleepIn": "ഓഡിയോ {n} മിനിറ്റിൽ നിൽക്കും", "t_remAt": "ദിവസേനയുള്ള ഭാഗം {t}-ന്", "t_remOff": "റിമൈൻഡർ ഓഫ്", "t_remAllow": "റിമൈൻഡറുകൾ ഓണാക്കാൻ സിസ്റ്റം ക്രമീകരണങ്ങളിൽ അറിയിപ്പുകൾ അനുവദിക്കുക", "t_remFail": "റിമൈൻഡറുകൾ ഓണാക്കാനായില്ല", "t_set": "സജ്ജമാക്കുക", "rf_appendix": "AI മനനത്തിനുള്ള ചോദ്യങ്ങൾ", "rf_title": "മനനം", "rf_write": "ചിന്ത എഴുതുക", "rf_tag": "ചിന്ത", "rf_mine": "എന്റെ ചിന്തകൾ", "rf_none": "ഇതുവരെ ചിന്തകളൊന്നുമില്ല. ഒരു അധ്യായം തുറന്ന് “ചിന്ത എഴുതുക” ടാപ്പ് ചെയ്യുക."}, "pa": {"sleepTimer": "ਸਲੀਪ ਟਾਈਮਰ", "dailyReminder": "ਰੋਜ਼ਾਨਾ ਅੰਸ਼", "shareImage": "ਤਸਵੀਰ ਵਜੋਂ ਸਾਂਝਾ ਕਰੋ", "off": "ਬੰਦ", "min": "ਮਿੰਟ", "t_sleepOff": "ਸਲੀਪ ਟਾਈਮਰ ਬੰਦ", "t_sleepPaused": "ਸਲੀਪ ਟਾਈਮਰ — ਆਡੀਓ ਰੋਕਿਆ ਗਿਆ", "t_sleepIn": "ਆਡੀਓ {n} ਮਿੰਟ ਵਿੱਚ ਰੁਕੇਗਾ", "t_remAt": "ਰੋਜ਼ਾਨਾ ਅੰਸ਼ {t} ਵਜੇ", "t_remOff": "ਰੀਮਾਈਂਡਰ ਬੰਦ", "t_remAllow": "ਰੀਮਾਈਂਡਰ ਚਾਲੂ ਕਰਨ ਲਈ ਸਿਸਟਮ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਸੂਚਨਾਵਾਂ ਦੀ ਇਜਾਜ਼ਤ ਦਿਓ", "t_remFail": "ਰੀਮਾਈਂਡਰ ਚਾਲੂ ਨਹੀਂ ਹੋ ਸਕੇ", "t_set": "ਸੈੱਟ ਕਰੋ", "rf_appendix": "AI ਮਨਨ ਲਈ ਸਵਾਲ", "rf_title": "ਮਨਨ", "rf_write": "ਚਿੰਤਨ ਲਿਖੋ", "rf_tag": "ਚਿੰਤਨ", "rf_mine": "ਮੇਰੇ ਚਿੰਤਨ", "rf_none": "ਅਜੇ ਕੋਈ ਚਿੰਤਨ ਨਹੀਂ। ਕੋਈ ਅਧਿਆਇ ਖੋਲ੍ਹੋ ਅਤੇ “ਚਿੰਤਨ ਲਿਖੋ” ਤੇ ਟੈਪ ਕਰੋ।"}, "ne": {"sleepTimer": "स्लिप टाइमर", "dailyReminder": "दैनिक अंश", "shareImage": "तस्बिरका रूपमा सेयर गर्नुहोस्", "off": "बन्द", "min": "मिनेट", "t_sleepOff": "स्लिप टाइमर बन्द", "t_sleepPaused": "स्लिप टाइमर — अडियो रोकियो", "t_sleepIn": "अडियो {n} मिनेटमा रोकिनेछ", "t_remAt": "दैनिक अंश {t} बजे", "t_remOff": "रिमाइन्डर बन्द", "t_remAllow": "रिमाइन्डर सक्रिय गर्न सिस्टम सेटिङमा सूचना अनुमति दिनुहोस्", "t_remFail": "रिमाइन्डर सक्रिय गर्न सकिएन", "t_set": "सेट गर्नुहोस्", "rf_appendix": "AI का मननका लागि प्रश्नहरू", "rf_title": "मनन", "rf_write": "चिन्तन लेख्नुहोस्", "rf_tag": "चिन्तन", "rf_mine": "मेरा चिन्तन", "rf_none": "अहिलेसम्म कुनै चिन्तन छैन। कुनै अध्याय खोल्नुहोस् र “चिन्तन लेख्नुहोस्” मा ट्याप गर्नुहोस्।"}, "vi": {"sleepTimer": "Hẹn giờ ngủ", "dailyReminder": "Đoạn trích hằng ngày", "shareImage": "Chia sẻ dưới dạng ảnh", "off": "Tắt", "min": "phút", "t_sleepOff": "Đã tắt hẹn giờ ngủ", "t_sleepPaused": "Hẹn giờ ngủ — đã tạm dừng âm thanh", "t_sleepIn": "Âm thanh sẽ tạm dừng sau {n} phút", "t_remAt": "Đoạn trích hằng ngày lúc {t}", "t_remOff": "Đã tắt nhắc nhở", "t_remAllow": "Hãy cho phép thông báo trong cài đặt hệ thống để bật nhắc nhở", "t_remFail": "Không thể bật nhắc nhở", "t_set": "Đặt", "rf_appendix": "Câu hỏi AI để ngẫm nghĩ", "rf_title": "Ngẫm nghĩ", "rf_write": "Viết một suy ngẫm", "rf_tag": "Suy ngẫm", "rf_mine": "Suy ngẫm của tôi", "rf_none": "Chưa có suy ngẫm nào. Mở một chương và chạm “Viết một suy ngẫm”."}, "my": {"sleepTimer": "အိပ်ချိန် တိုင်မာ", "dailyReminder": "နေ့စဉ် ကျမ်းပိုဒ်", "shareImage": "ပုံအဖြစ် မျှဝေရန်", "off": "ပိတ်", "min": "မိနစ်", "t_sleepOff": "အိပ်ချိန် တိုင်မာ ပိတ်ထားသည်", "t_sleepPaused": "အိပ်ချိန် တိုင်မာ — အသံ ခေတ္တရပ်လိုက်သည်", "t_sleepIn": "အသံကို {n} မိနစ်အတွင်း ခေတ္တရပ်မည်", "t_remAt": "နေ့စဉ် ကျမ်းပိုဒ် {t} တွင်", "t_remOff": "သတိပေးချက် ပိတ်ထားသည်", "t_remAllow": "သတိပေးချက်များ ဖွင့်ရန် စနစ်ဆက်တင်များတွင် အကြောင်းကြားချက်များကို ခွင့်ပြုပါ", "t_remFail": "သတိပေးချက်များကို မဖွင့်နိုင်ပါ", "t_set": "သတ်မှတ်ရန်", "rf_appendix": "AI ၏ စဉ်းစားဆင်ခြင်ရန် မေးခွန်းများ", "rf_title": "စဉ်းစားဆင်ခြင်", "rf_write": "ဆင်ခြင်မှတ်စု ရေးရန်", "rf_tag": "ဆင်ခြင်မှတ်စု", "rf_mine": "ကျွန်ုပ်၏ ဆင်ခြင်မှတ်စုများ", "rf_none": "ဆင်ခြင်မှတ်စု မရှိသေးပါ။ အခန်းတစ်ခုဖွင့်ပြီး “ဆင်ခြင်မှတ်စု ရေးရန်” ကိုနှိပ်ပါ။"}, "sa": {"sleepTimer": "निद्रा-कालमापकः", "dailyReminder": "दैनिकः अंशः", "shareImage": "चित्ररूपेण साझां कुरुत", "off": "निवृत्तम्", "min": "निमेषाः", "t_sleepOff": "निद्रा-कालमापकः निवृत्तः", "t_sleepPaused": "निद्रा-कालमापकः — ध्वनिः स्थगितः", "t_sleepIn": "ध्वनिः {n} निमेषेषु स्थगयिष्यते", "t_remAt": "दैनिकः अंशः {t} वादने", "t_remOff": "स्मारकं निवृत्तम्", "t_remAllow": "स्मारकानि सक्रियीकर्तुं प्रणालीसेटिङ्ग्स् मध्ये सूचनाः अनुमन्यताम्", "t_remFail": "स्मारकानि सक्रियीकर्तुं न शक्यन्ते", "t_set": "स्थापयत", "rf_appendix": "AI-मननाय प्रश्नाः", "rf_title": "मननम्", "rf_write": "चिन्तनं लिखत", "rf_tag": "चिन्तनम्", "rf_mine": "मम चिन्तनानि", "rf_none": "अद्यापि चिन्तनानि न सन्ति। अध्यायं उद्घाट्य “चिन्तनं लिखत” इति स्पृशत।"}, "gom": {"sleepTimer": "स्लीप टायमर", "dailyReminder": "दिसाचो भाग", "shareImage": "प्रतिमा म्हणून शेअर करचें", "off": "बंद", "min": "मिनिटां", "t_sleepOff": "स्लीप टायमर बंद", "t_sleepPaused": "स्लीप टायमर — ऑडिओ थांबयला", "t_sleepIn": "ऑडिओ {n} मिनिटांनी थांबतलो", "t_remAt": "दिसाचो भाग {t} वरां", "t_remOff": "रिमाइंडर बंद", "t_remAllow": "रिमाइंडर सुरू करपाक सिस्टीम सेटिंग्समेरेन सुचवण्यांक परवानगी दियात", "t_remFail": "रिमाइंडर सुरू करूंक जालें ना", "t_set": "सेट करचें", "rf_appendix": "AI चे मननाचे प्रस्न", "rf_title": "मनन", "rf_write": "चिंतन बरोयात", "rf_tag": "चिंतन", "rf_mine": "म्हजीं चिंतनां", "rf_none": "अजून चिंतनां ना. एक प्रकरण उगडून “चिंतन बरोयात” वर टॅप करात."}};
+function _uiLookup(ui, key) { return ui[key] || (_NEW_UI[getStoredLang()] || {})[key] || _EN_UI[key]; }
+function _tt(key, vars) { let r = _uiLookup((TRANSLATIONS[getStoredLang()] || {}).ui || {}, key) || ''; for (const k in (vars || {})) r = r.split('{' + k + '}').join(vars[k]); return r; }
 
 function updateToolbarLabels() {
   const ui = TRANSLATIONS[getStoredLang()]?.ui || {};
+  try { if (typeof _syncReminderUI === 'function') _syncReminderUI(); } catch (e) {}
+  try { if (typeof _renderReflectCard === 'function') _renderReflectCard(currentChapter); } catch (e) {}
+  try { const rl = document.getElementById('reflections-modal'); if (rl && rl.style.display === 'block') _renderReflectionsList(); } catch (e) {}
+  try {
+    if (typeof _getReminderPref === 'function' && _getReminderPref().on && typeof _scheduleReminders === 'function') {
+      clearTimeout(window._remReschedT);
+      window._remReschedT = setTimeout(() => { _scheduleReminders().catch(() => {}); }, 1500);
+    }
+  } catch (e) {}
   // Static button labels via data-ui-key spans — always set, falling back to English
   document.querySelectorAll('[data-ui-key]').forEach(el => {
     const key = el.dataset.uiKey;
     // Skip dynamic labels managed elsewhere (translate btn state, tts play/pause)
     if (key === 'translate' || key === 'listen') return;
-    el.textContent = ui[key] || _EN_UI[key] || el.textContent;
+    // Remember the original English label so switching back to English restores
+    // it even for keys that have no entry in _EN_UI (e.g. text size, line spacing).
+    if (el.dataset.enText === undefined) el.dataset.enText = el.textContent;
+    el.textContent = _uiLookup(ui, key) || el.dataset.enText || el.textContent;
   });
+  const _stSel = document.getElementById('sleep-timer-select');
+  if (_stSel) {
+    Array.from(_stSel.options).forEach(o => {
+      o.textContent = o.value === '0' ? _uiLookup(ui, 'off') : (o.value + ' ' + _uiLookup(ui, 'min'));
+    });
+  }
   // tts label: only update if not currently playing — while active it shows
   // "Pause" via _setTtsUIActive. When paused (not playing, but not idle
   // either), show "Resume" instead of "Listen" so a language change while
@@ -23039,30 +23119,17 @@ function toggleDarkMode() {
   if (btn) btn.setAttribute('aria-pressed', String(isDark));
   try { localStorage.setItem('jb_darkmode', isDark ? '1' : '0'); } catch(e) { _warn(e); }
 }
-// Restore dark mode preference — saved choice takes priority, then system preference
+// Restore dark mode preference — the reader's saved choice only. First launch
+// (no choice yet) always opens in light mode, whatever the phone's appearance.
 try {
   const saved = localStorage.getItem('jb_darkmode');
   if (saved === '1') {
-    document.body.classList.add('dark');
-  } else if (saved === null && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-    // No explicit user choice yet — honour the OS setting
     document.body.classList.add('dark');
   }
   _syncThemeColor();
   const _dmBtn = document.getElementById('btn-darkmode');
   if (_dmBtn) _dmBtn.setAttribute('aria-pressed', String(document.body.classList.contains('dark')));
 } catch(e) { _warn(e); }
-// Keep in sync if the OS theme changes at runtime (e.g. auto dark/light schedule)
-try {
-  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
-    // Only follow OS change if the user has never explicitly toggled
-    const saved = localStorage.getItem('jb_darkmode');
-    if (saved === null) {
-      document.body.classList.toggle('dark', e.matches);
-      _syncThemeColor();
-    }
-  });
-} catch(e) {}
 
 // Accessibility: high-contrast mode toggle — independent of dark mode (see
 // body.contrast / body.dark.contrast in the CSS), same save/restore shape
@@ -23539,7 +23606,7 @@ function applyHighlight(color) {
 // in Android TWA WebViews. Returns a Promise that resolves to the user's
 // string (Save) or null (Cancel / backdrop / Esc / ✕). Built lazily on first
 // use so we don't pay for the DOM when the user never adds a note.
-function promptNote(initial = '', context = '') {
+function promptNote(initial = '', context = '', title = '') {
   return new Promise(resolve => {
     let backdrop = document.getElementById('note-modal-backdrop');
     let modal    = document.getElementById('note-modal');
@@ -23591,6 +23658,7 @@ function promptNote(initial = '', context = '') {
       const inputEl = modal.querySelector('#note-modal-input');
       if (inputEl) inputEl.placeholder = ui.notePlaceholder || _EN_UI.notePlaceholder;
     }
+    if (title) { const tEl = modal.querySelector('#note-modal-title'); if (tEl) tEl.textContent = title; }
     const input = modal.querySelector('#note-modal-input');
     const ctx   = modal.querySelector('#note-modal-context');
     input.value = initial || '';
@@ -23662,6 +23730,7 @@ function deleteAnnotation(id) {
 // actually have note text (plain highlights with no note are left out);
 // the section hides itself entirely when there's nothing to show.
 function renderChapterNotes(chNum) {
+  if (typeof _syncReflectCard === 'function') _syncReflectCard(chNum);
   const list = document.getElementById('chapter-notes-list');
   if (!list) return;
   // The section itself (heading + the + button) stays visible always, even
@@ -23688,9 +23757,11 @@ function renderChapterNotes(chNum) {
     // for a freeform note (paraIdx null — nothing to excerpt from).
     const raw = a.text || (a.paraIdx !== null && ch ? ch.paragraphs[a.paraIdx] : '') || '';
     const excerpt = raw ? escHtml(raw.substring(0, 120)) + (raw.length > 120 ? '…' : '') : '';
-    const excerptHtml = excerpt
-      ? `<div class="annot-text chapter-note-text" onclick="scrollToAnnotatedPara(${a.paraIdx})">${excerpt}</div>`
-      : '';
+    const excerptHtml = a.reflect
+      ? `<div class="annot-text chapter-note-text reflect-tag">✦ ${escHtml(_tt('rf_tag'))}${a.prompt ? ': ' + escHtml(a.prompt) : ''}</div>`
+      : (excerpt
+        ? `<div class="annot-text chapter-note-text" onclick="scrollToAnnotatedPara(${a.paraIdx})">${excerpt}</div>`
+        : '');
     return `<div class="annot-list-item">
       ${excerptHtml}
       <div class="annot-note-display">${escHtml(a.note)}</div>
@@ -23729,11 +23800,12 @@ async function editChapterNote(id) {
   const a = annotations.find(x => x.id === id);
   if (!a) return;
   let context = a.text || '';
+  if (a.reflect) context = a.prompt || '';
   if (!context && a.paraIdx !== null) {
     const ch = BOOK_DATA.find(c => c.num === a.chNum);
     context = (ch && ch.paragraphs[a.paraIdx]) || '';
   }
-  const note = await promptNote(a.note || '', context);
+  const note = await promptNote(a.note || '', context, a.reflect ? _tt('rf_tag') : '');
   if (note !== null) {
     a.note = note;
     saveAnnotations();
@@ -24086,7 +24158,14 @@ document.addEventListener('DOMContentLoaded', () => {
 // ═══════════════════════════════
 // SERVICE WORKER + PWA INSTALL
 // ═══════════════════════════════
-if ('serviceWorker' in navigator) {
+// In the native (Capacitor) shell all files are bundled, so a service worker only
+// risks serving stale code after an update: skip it and clear any old one.
+const _jbNativeShell = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+if (_jbNativeShell && 'serviceWorker' in navigator) {
+  navigator.serviceWorker.getRegistrations().then(rs => rs.forEach(r => r.unregister())).catch(() => {});
+  if (window.caches) caches.keys().then(ks => ks.filter(k => k.startsWith('jb-core')).forEach(k => caches.delete(k))).catch(() => {});
+}
+if ('serviceWorker' in navigator && !_jbNativeShell) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').then(reg => {
       setInterval(() => reg.update(), 30 * 60 * 1000);
@@ -24481,16 +24560,629 @@ function tapZoneNav(dir) {
 })();
 
 // ═══════════════════════════════
+// HAPTICS (native via @capacitor/haptics; web fallback to vibrate)
+// ═══════════════════════════════
+// iOS WKWebView has no navigator.vibrate, so this prefers the Capacitor
+// plugin when it's installed and degrades silently otherwise.
+function _haptic(kind) {
+  try {
+    const H = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Haptics;
+    if (H) {
+      if (kind === 'success' && H.notification) { H.notification({ type: 'SUCCESS' }); return; }
+      if (H.impact) { H.impact({ style: kind === 'heavy' ? 'MEDIUM' : 'LIGHT' }); return; }
+    }
+    if (navigator.vibrate) navigator.vibrate(kind === 'heavy' ? 40 : 15);
+  } catch (e) { /* haptics are cosmetic — never let them break an action */ }
+}
+
+// ═══════════════════════════════
+// SLEEP TIMER (audio narration)
+// ═══════════════════════════════
+// Pauses (not stops) Listen after N minutes so the reader can resume from the
+// same paragraph. Reset to Off when a chapter finishes on its own (see the
+// hook in _ttsStop) so a leftover timer can't pause a later session.
+let _sleepTimerId = null;
+function _clearSleepTimer() {
+  if (_sleepTimerId) { clearTimeout(_sleepTimerId); _sleepTimerId = null; }
+  const sel = document.getElementById('sleep-timer-select');
+  if (sel) sel.value = '0';
+}
+window._clearSleepTimer = _clearSleepTimer;
+function setSleepTimer(minsStr) {
+  if (_sleepTimerId) { clearTimeout(_sleepTimerId); _sleepTimerId = null; }
+  const mins = parseInt(minsStr, 10) || 0;
+  if (!mins) { showToast(_tt('t_sleepOff')); return; }
+  _sleepTimerId = setTimeout(() => {
+    _sleepTimerId = null;
+    const sel = document.getElementById('sleep-timer-select');
+    if (sel) sel.value = '0';
+    if (window._ttsPauseIfPlaying) window._ttsPauseIfPlaying();
+    showToast(_tt('t_sleepPaused'));
+  }, mins * 60 * 1000);
+  showToast(_tt('t_sleepIn', { n: mins }));
+  _haptic('light');
+}
+
+// ═══════════════════════════════
+// SHARE A PASSAGE AS AN IMAGE CARD
+// ═══════════════════════════════
+// _RTL_LANGS is already defined near the language-direction code above.
+
+function _truncateForCard(text, max) {
+  text = text.replace(/\s+/g, ' ').trim();
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const lastStop = Math.max(cut.lastIndexOf('. '), cut.lastIndexOf('? '), cut.lastIndexOf('! '), cut.lastIndexOf('。'));
+  if (lastStop > max * 0.5) return cut.slice(0, lastStop + 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  return (lastSpace > 0 ? cut.slice(0, lastSpace) : cut) + '…';
+}
+
+// Greedy word wrap for canvas text. Words wider than a whole line (CJK/Thai,
+// which have no spaces) are broken character by character instead.
+function _wrapCanvasText(ctx, text, maxWidth) {
+  const lines = [];
+  let line = '';
+  const breakLongWord = (word) => {
+    let chunk = '';
+    for (const ch of Array.from(word)) {
+      if (chunk && ctx.measureText(chunk + ch).width > maxWidth) { lines.push(chunk); chunk = ch; }
+      else chunk += ch;
+    }
+    return chunk;
+  };
+  for (const w of text.split(' ')) {
+    const test = line ? line + ' ' + w : w;
+    if (ctx.measureText(test).width <= maxWidth) { line = test; continue; }
+    if (line) lines.push(line);
+    line = ctx.measureText(w).width > maxWidth ? breakLongWord(w) : w;
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
+async function _renderQuoteCard(text, chapterTitle) {
+  try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
+  const rtl = _RTL_LANGS.has(getStoredLang());
+  const W = 1080, pad = 96, textW = W - pad * 2;
+  const serif = '"Cormorant Garamond", Georgia, "Times New Roman", serif';
+  const body = _truncateForCard(text, 520);
+  const fontPx = body.length > 320 ? 44 : 52;
+  const lineH = Math.round(fontPx * 1.5);
+  const measure = document.createElement('canvas').getContext('2d');
+  measure.font = fontPx + 'px ' + serif;
+  const lines = _wrapCanvasText(measure, body, textW);
+  const H = Math.max(1080, 240 + lines.length * lineH + 260);
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#faf8f4'; ctx.fillRect(0, 0, W, H);
+  ctx.strokeStyle = '#c9952a'; ctx.lineWidth = 3; ctx.strokeRect(36, 36, W - 72, H - 72);
+  ctx.textAlign = rtl ? 'right' : 'left';
+  ctx.direction = rtl ? 'rtl' : 'ltr';
+  const x = rtl ? W - pad : pad;
+  ctx.fillStyle = '#c9952a'; ctx.font = '160px ' + serif;
+  ctx.fillText('“', x, 200);
+  ctx.fillStyle = '#2c2418'; ctx.font = fontPx + 'px ' + serif;
+  let y = 280;
+  for (const ln of lines) { ctx.fillText(ln, x, y); y += lineH; }
+  const fy = H - 170;
+  ctx.fillStyle = '#c9952a'; ctx.fillRect(rtl ? W - pad - 80 : pad, fy - 40, 80, 3);
+  ctx.fillStyle = '#2c2418'; ctx.font = '600 34px ' + serif;
+  ctx.fillText('Jugalbandhi Self', x, fy + 20);
+  ctx.fillStyle = '#9a8870'; ctx.font = '30px ' + serif;
+  const sub = (chapterTitle ? chapterTitle + ' · ' : '') + 'Rahil Mundkur';
+  ctx.fillText(sub.length > 60 ? sub.slice(0, 57) + '…' : sub, x, fy + 70);
+  return await new Promise((res, rej) => c.toBlob(b => b ? res(b) : rej(new Error('toBlob failed')), 'image/png'));
+}
+
+async function _shareImageBlob(blob, filename) {
+  const FS = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Filesystem;
+  const Share = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Share;
+  if (FS && Share) {
+    const b64 = await new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onloadend = () => res(String(r.result).split(',')[1]);
+      r.onerror = () => rej(r.error);
+      r.readAsDataURL(blob);
+    });
+    const written = await FS.writeFile({ path: filename, data: b64, directory: 'CACHE' });
+    await Share.share({ title: 'Jugalbandhi Self', files: [written.uri], dialogTitle: 'Share passage' });
+    return;
+  }
+  const file = new File([blob], filename, { type: 'image/png' });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    await navigator.share({ files: [file], title: 'Jugalbandhi Self' });
+    return;
+  }
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+}
+
+async function actionSheetShareImage() {
+  const target = _actionSheetTarget;
+  if (!target) { closeActionSheet(); return; }
+  const ch = BOOK_DATA.find(c => c.num === currentChapter);
+  // Drop endnote markers so footnote digits don't end up in the picture.
+  const text = _actionSheetText(target);
+  closeActionSheet();
+  if (!text) return;
+  try {
+    const blob = await _renderQuoteCard(text, ch ? ch.title : '');
+    await _shareImageBlob(blob, 'jugalbandhi-passage-' + Date.now() + '.png');
+    _haptic('success');
+  } catch (e) {
+    // A dismissed share sheet rejects with a "cancel" message — not an error.
+    if (!/cancel/i.test(String(e && e.message))) { _warn(e); showToast('Could not create image'); }
+  }
+}
+
+// ═══════════════════════════════
+// DAILY PASSAGE REMINDER (native local notifications)
+// ═══════════════════════════════
+// REFLECTION PROMPTS + JOURNAL (3.5.0)
+// ═══════════════════════════════
+// One inquiry question per chapter, shown as a "Reflect" card after the
+// chapter text. A reader's answer is saved as an ordinary annotation with
+// reflect:true (so it is included in backup/restore and shows in My Notes).
+const _REFLECT_EN = {"1": "Where does your sense of \"me\" come from?", "2": "Look inside the sense of \"me\". What do you find there?", "3": "Where have you felt the sacred in an ordinary place?", "4": "If you have a body and a mind, who is the one using them?", "5": "Can you accept this moment as it is and still act with care?", "6": "What do you notice when you rest in the present moment for a minute?", "7": "What would change if you forgave yourself for something long past?", "8": "Where in your life are you rowing against the current?", "9": "Who is hardest to see as another form of yourself, and why?", "10": "What does your quiet inner voice say that your reasoning argues against?", "11": "If meaning is yours to choose, what do you choose?", "12": "Which of your present circumstances grew from a choice you once made?", "13": "What name do you give what is greater than you, and does it feel near or far?", "14": "Which of today's choices moved you toward your better nature?", "15": "What is your ego-identity protecting, and does it still need to?", "16": "What do you intend, and can you hold it lightly?", "17": "What are you waiting to achieve before you let yourself feel complete?", "18": "What simple touch of nature quiets you?", "19": "Who is watching your thoughts as they pass?", "20": "What part of you waits in the wings, and what would let it step forward?", "21": "Where do you need to be recognised, and what lies beneath that need?", "22": "What is your most spiritual experience, and how did it come about?", "23": "What would you enjoy more if you were ready to lose it?", "24": "Where does the completeness you seek in others already live in you?", "25": "What have you accepted on trust that you have never verified for yourself?", "26": "What do you admire in others that already lives in you?", "27": "What is your longing really reaching for?", "28": "What small, steady step can you take today?", "29": "What do you find when you sink into stillness instead of avoiding it?", "30": "What changes when love asks for nothing in return?", "31": "What are you hoping to find outside that you could find within?", "32": "How does reminding yourself that you are the ocean and not the wave impact the way you feel about yourself, your life, and its possibilities?"};
+const _REFLECT_TR = {"es": {"1": "¿De dónde viene tu sentido del «yo»?", "2": "Mira dentro del sentido del «yo». ¿Qué encuentras ahí?", "3": "¿Dónde has sentido lo sagrado en un lugar ordinario?", "4": "Si tienes un cuerpo y una mente, ¿quién es quien los usa?", "5": "¿Puedes aceptar este momento tal como es y aun así actuar con cuidado?", "6": "¿Qué notas cuando descansas un minuto en el momento presente?", "7": "¿Qué cambiaría si te perdonaras por algo del pasado lejano?", "8": "¿En qué parte de tu vida estás remando contra la corriente?", "9": "¿A quién te cuesta más ver como otra forma de ti, y por qué?", "10": "¿Qué dice tu voz interior tranquila que tu razonamiento rebate?", "11": "Si el sentido es algo que tú eliges, ¿qué eliges?", "12": "¿Cuál de tus circunstancias actuales nació de una decisión que tomaste una vez?", "13": "¿Qué nombre das a lo que es más grande que tú, y lo sientes cerca o lejos?", "14": "¿Cuál de las decisiones de hoy te acercó a tu mejor naturaleza?", "15": "¿Qué protege tu identidad del ego, y todavía lo necesita?", "16": "¿Qué intención tienes, y puedes sostenerla con ligereza?", "17": "¿Qué esperas lograr antes de permitirte sentir plenitud?", "18": "¿Qué sencillo contacto con la naturaleza te serena?", "19": "¿Quién observa tus pensamientos mientras pasan?", "20": "¿Qué parte de ti espera entre bastidores, y qué le permitiría dar un paso adelante?", "21": "¿Dónde necesitas que te reconozcan, y qué hay debajo de esa necesidad?", "22": "¿Cuál es tu experiencia más espiritual y cómo llegó a ocurrir?", "23": "¿Qué disfrutarías más si aceptaras perderlo?", "24": "¿Dónde vive ya en ti la plenitud que buscas en los demás?", "25": "¿Qué has aceptado por confianza y nunca has comprobado por ti mismo?", "26": "¿Qué admiras en los demás que ya vive en ti?", "27": "¿Hacia qué se extiende realmente tu anhelo?", "28": "¿Qué paso pequeño y firme puedes dar hoy?", "29": "¿Qué encuentras cuando te hundes en la quietud en lugar de evitarla?", "30": "¿Qué cambia cuando el amor no pide nada a cambio?", "31": "¿Qué esperas encontrar fuera que podrías encontrar dentro?", "32": "¿Cómo influye en lo que sientes sobre ti, tu vida y sus posibilidades recordarte que eres el océano y no la ola?"}, "fr": {"1": "D'où vient votre sentiment du « moi » ?", "2": "Regardez à l'intérieur du sentiment du « moi ». Qu'y trouvez-vous ?", "3": "Où avez-vous ressenti le sacré dans un lieu ordinaire ?", "4": "Si vous avez un corps et un mental, qui est celui qui les utilise ?", "5": "Pouvez-vous accepter cet instant tel qu'il est et agir quand même avec soin ?", "6": "Que remarquez-vous lorsque vous vous reposez une minute dans le moment présent ?", "7": "Qu'est-ce qui changerait si vous vous pardonniez quelque chose de très ancien ?", "8": "Où, dans votre vie, ramez-vous à contre-courant ?", "9": "Qui avez-vous le plus de mal à voir comme une autre forme de vous-même, et pourquoi ?", "10": "Que dit votre voix intérieure tranquille que votre raisonnement conteste ?", "11": "Si le sens est à vous de choisir, que choisissez-vous ?", "12": "Laquelle de vos circonstances actuelles est née d'un choix que vous avez fait un jour ?", "13": "Quel nom donnez-vous à ce qui est plus grand que vous, et le sentez-vous proche ou lointain ?", "14": "Lequel de vos choix d'aujourd'hui vous a rapproché de votre meilleure nature ?", "15": "Que protège votre identité de l'ego, et en a-t-elle encore besoin ?", "16": "Quelle est votre intention, et pouvez-vous la tenir avec légèreté ?", "17": "Qu'attendez-vous d'accomplir avant de vous autoriser à ressentir la plénitude ?", "18": "Quel simple contact avec la nature vous apaise ?", "19": "Qui observe vos pensées pendant qu'elles passent ?", "20": "Quelle partie de vous attend dans les coulisses, et qu'est-ce qui lui permettrait de s'avancer ?", "21": "Où avez-vous besoin qu'on vous reconnaisse, et qu'y a-t-il sous ce besoin ?", "22": "Quelle est votre expérience la plus spirituelle, et comment est-elle arrivée ?", "23": "Qu'apprécieriez-vous davantage si vous acceptiez de le perdre ?", "24": "Où vit déjà en vous la plénitude que vous cherchez chez les autres ?", "25": "Qu'avez-vous accepté sur parole sans jamais le vérifier par vous-même ?", "26": "Qu'admirez-vous chez les autres qui vit déjà en vous ?", "27": "Vers quoi votre aspiration tend-elle vraiment ?", "28": "Quel petit pas régulier pouvez-vous faire aujourd'hui ?", "29": "Que trouvez-vous lorsque vous vous enfoncez dans l'immobilité au lieu de l'éviter ?", "30": "Qu'est-ce qui change quand l'amour ne demande rien en retour ?", "31": "Qu'espérez-vous trouver à l'extérieur que vous pourriez trouver à l'intérieur ?", "32": "Comment le fait de vous rappeler que vous êtes l’océan et non la vague influence-t-il ce que vous ressentez envers vous-même, votre vie et ses possibilités ?"}, "de": {"1": "Woher kommt dein Gefühl des „Ich“?", "2": "Schau in das Gefühl des „Ich“ hinein. Was findest du dort?", "3": "Wo hast du das Heilige an einem gewöhnlichen Ort gespürt?", "4": "Wenn du einen Körper und einen Geist hast – wer ist es, der sie benutzt?", "5": "Kannst du diesen Moment annehmen, wie er ist, und trotzdem achtsam handeln?", "6": "Was bemerkst du, wenn du eine Minute im gegenwärtigen Moment ruhst?", "7": "Was würde sich ändern, wenn du dir etwas lange Vergangenes verzeihen würdest?", "8": "Wo in deinem Leben ruderst du gegen die Strömung?", "9": "Wen kannst du am schwersten als eine andere Form deiner selbst sehen, und warum?", "10": "Was sagt deine leise innere Stimme, wogegen dein Verstand argumentiert?", "11": "Wenn du den Sinn selbst wählen kannst, was wählst du?", "12": "Welcher deiner jetzigen Umstände ist aus einer Entscheidung entstanden, die du einmal getroffen hast?", "13": "Welchen Namen gibst du dem, was größer ist als du, und fühlt es sich nah oder fern an?", "14": "Welche deiner heutigen Entscheidungen hat dich deiner besseren Natur nähergebracht?", "15": "Was schützt deine Ego-Identität, und braucht sie das noch?", "16": "Was ist deine Absicht, und kannst du sie leicht halten?", "17": "Worauf wartest du, bevor du dir erlaubst, dich vollständig zu fühlen?", "18": "Welche einfache Berührung mit der Natur beruhigt dich?", "19": "Wer beobachtet deine Gedanken, während sie vorüberziehen?", "20": "Welcher Teil von dir wartet in den Kulissen, und was würde ihm erlauben, hervorzutreten?", "21": "Wo brauchst du Anerkennung, und was liegt unter diesem Bedürfnis?", "22": "Was ist Ihre spirituellste Erfahrung, und wie kam sie zustande?", "23": "Woran hättest du mehr Freude, wenn du bereit wärst, es zu verlieren?", "24": "Wo lebt die Vollständigkeit, die du bei anderen suchst, bereits in dir?", "25": "Was hast du auf Vertrauen hin angenommen, ohne es je selbst zu prüfen?", "26": "Was bewunderst du an anderen, das schon in dir lebt?", "27": "Wonach streckt sich deine Sehnsucht wirklich aus?", "28": "Welchen kleinen, stetigen Schritt kannst du heute gehen?", "29": "Was findest du, wenn du in die Stille eintauchst, statt ihr auszuweichen?", "30": "Was ändert sich, wenn Liebe nichts zurückverlangt?", "31": "Was hoffst du draußen zu finden, das du im Inneren finden könntest?", "32": "Wie wirkt es sich darauf, wie Sie sich selbst, Ihr Leben und dessen Möglichkeiten empfinden, wenn Sie sich daran erinnern, dass Sie der Ozean sind und nicht die Welle?"}, "it": {"1": "Da dove viene il tuo senso dell'«io»?", "2": "Guarda dentro il senso dell'«io». Che cosa trovi lì?", "3": "Dove hai sentito il sacro in un luogo ordinario?", "4": "Se hai un corpo e una mente, chi è che li usa?", "5": "Puoi accettare questo momento così com'è e agire comunque con cura?", "6": "Che cosa noti quando riposi per un minuto nel momento presente?", "7": "Che cosa cambierebbe se ti perdonassi qualcosa di molto lontano nel tempo?", "8": "In quale parte della tua vita stai remando controcorrente?", "9": "Chi ti è più difficile vedere come un'altra forma di te, e perché?", "10": "Che cosa dice la tua quieta voce interiore a cui il tuo ragionamento si oppone?", "11": "Se il senso sta a te sceglierlo, che cosa scegli?", "12": "Quale delle tue circostanze attuali è nata da una scelta che hai fatto un tempo?", "13": "Che nome dai a ciò che è più grande di te, e lo senti vicino o lontano?", "14": "Quale delle scelte di oggi ti ha avvicinato alla tua natura migliore?", "15": "Che cosa protegge la tua identità egoica, e ne ha ancora bisogno?", "16": "Qual è la tua intenzione, e riesci a tenerla con leggerezza?", "17": "Che cosa aspetti di raggiungere prima di permetterti di sentire pienezza?", "18": "Quale semplice contatto con la natura ti placa?", "19": "Chi osserva i tuoi pensieri mentre passano?", "20": "Quale parte di te attende dietro le quinte, e che cosa le permetterebbe di farsi avanti?", "21": "Dove senti il bisogno di essere riconosciuto, e che cosa c'è sotto quel bisogno?", "22": "Qual è la tua esperienza più spirituale e come è avvenuta?", "23": "Che cosa apprezzeresti di più se accettassi di perderlo?", "24": "Dove vive già in te la completezza che cerchi negli altri?", "25": "Che cosa hai accettato per fiducia senza mai verificarlo di persona?", "26": "Che cosa ammiri negli altri che vive già in te?", "27": "A che cosa tende davvero il tuo desiderio profondo?", "28": "Quale piccolo passo costante puoi fare oggi?", "29": "Che cosa trovi quando ti immergi nella quiete invece di evitarla?", "30": "Che cosa cambia quando l'amore non chiede nulla in cambio?", "31": "Che cosa speri di trovare fuori che potresti trovare dentro?", "32": "In che modo ricordarti che sei l’oceano e non l’onda influenza ciò che senti per te stesso, per la tua vita e per le sue possibilità?"}, "pt": {"1": "De onde vem o seu sentido de «eu»?", "2": "Olhe para dentro do sentido de «eu». O que você encontra ali?", "3": "Onde você sentiu o sagrado num lugar comum?", "4": "Se você tem um corpo e uma mente, quem é aquele que os usa?", "5": "Você consegue aceitar este momento como ele é e ainda assim agir com cuidado?", "6": "O que você percebe quando descansa um minuto no momento presente?", "7": "O que mudaria se você se perdoasse por algo de muito tempo atrás?", "8": "Em que parte da sua vida você está remando contra a corrente?", "9": "Quem é mais difícil de ver como outra forma de você, e por quê?", "10": "O que a sua voz interior tranquila diz que o seu raciocínio contesta?", "11": "Se o sentido é seu para escolher, o que você escolhe?", "12": "Qual das suas circunstâncias atuais nasceu de uma escolha que você fez um dia?", "13": "Que nome você dá ao que é maior do que você, e ele parece perto ou longe?", "14": "Qual das escolhas de hoje foi um passo rumo à sua melhor natureza?", "15": "O que a sua identidade do ego está protegendo, e ela ainda precisa disso?", "16": "Qual é a sua intenção, e você consegue segurá-la com leveza?", "17": "O que você está esperando conquistar antes de se permitir sentir plenitude?", "18": "Que contato simples com a natureza acalma você?", "19": "Quem está observando os seus pensamentos enquanto eles passam?", "20": "Que parte de você espera nos bastidores, e o que a deixaria dar um passo à frente?", "21": "Onde você sente necessidade de reconhecimento, e o que há por baixo dessa necessidade?", "22": "Qual é a sua experiência mais espiritual e como ela aconteceu?", "23": "Do que você gostaria mais se aceitasse perdê-lo?", "24": "Onde já vive em você a completude que você procura nos outros?", "25": "O que você aceitou por confiança e nunca verificou por si mesmo?", "26": "O que você admira nos outros que já vive em você?", "27": "Para onde o seu anseio realmente se estende?", "28": "Que pequeno passo constante você pode dar hoje?", "29": "O que você encontra quando mergulha na quietude em vez de evitá-la?", "30": "O que muda quando o amor não pede nada em troca?", "31": "O que você espera encontrar fora que poderia encontrar dentro?", "32": "Como lembrar a si mesmo que você é o oceano e não a onda influencia o que sente sobre si, sua vida e suas possibilidades?"}, "ru": {"1": "Откуда берётся ваше ощущение «я»?", "2": "Загляните внутрь ощущения «я». Что вы там находите?", "3": "Где вы ощущали священное в обычном месте?", "4": "Если у вас есть тело и ум, кто тот, кто ими пользуется?", "5": "Можете ли вы принять этот миг таким, какой он есть, и всё же действовать с заботой?", "6": "Что вы замечаете, когда минуту отдыхаете в настоящем моменте?", "7": "Что изменилось бы, если бы вы простили себя за что-то давнее?", "8": "Где в вашей жизни вы гребёте против течения?", "9": "Кого вам труднее всего увидеть как другую форму самого себя, и почему?", "10": "Что говорит ваш тихий внутренний голос такого, с чем спорит ваш рассудок?", "11": "Если смысл вы выбираете сами, что вы выбираете?", "12": "Какое из ваших нынешних обстоятельств выросло из выбора, который вы когда-то сделали?", "13": "Какое имя вы даёте тому, что больше вас, и ощущается ли оно близким или далёким?", "14": "Какой из ваших сегодняшних выборов приблизил вас к вашей лучшей природе?", "15": "Что защищает ваша эго-идентичность, и нужна ли ей ещё эта защита?", "16": "Каково ваше намерение, и можете ли вы держать его легко?", "17": "Чего вы ждёте достичь, прежде чем позволите себе почувствовать полноту?", "18": "Какое простое прикосновение природы вас успокаивает?", "19": "Кто наблюдает за вашими мыслями, пока они проходят?", "20": "Какая часть вас ждёт за кулисами, и что позволило бы ей выйти вперёд?", "21": "Где вам нужно признание, и что скрывается под этой потребностью?", "22": "Каков ваш самый духовный опыт и как он возник?", "23": "Чем бы вы наслаждались больше, если бы согласились это потерять?", "24": "Где уже живёт в вас та полнота, которую вы ищете в других?", "25": "Что вы приняли на веру и ни разу не проверили сами?", "26": "Чем вы восхищаетесь в других, что уже живёт в вас?", "27": "К чему на самом деле тянется ваша тоска?", "28": "Какой небольшой устойчивый шаг вы можете сделать сегодня?", "29": "Что вы находите, когда погружаетесь в тишину, вместо того чтобы избегать её?", "30": "Что меняется, когда любовь ничего не просит взамен?", "31": "Что вы надеетесь найти снаружи, что можно найти внутри?", "32": "Как напоминание себе о том, что вы — океан, а не волна, влияет на то, что вы чувствуете к себе, своей жизни и её возможностям?"}, "zh": {"1": "你的“我”之感从何而来？", "2": "向“我”之感的内部看一看。你在那里发现了什么？", "3": "你在哪个平凡的地方感受到过神圣？", "4": "如果你拥有身体和心智，那么使用它们的是谁？", "5": "你能接受此刻本来的样子，并依然用心去行动吗？", "6": "当你在当下安住一分钟，你注意到了什么？", "7": "如果你原谅自己很久以前的一件事，会有什么改变？", "8": "在你的生活中，你在哪里逆流划船？", "9": "你最难把谁看作另一种形式的自己？为什么？", "10": "你安静的内在声音说了什么，是你的理性所反对的？", "11": "如果意义由你来选择，你选择什么？", "12": "你现在的哪种处境，源于你曾经做出的某个选择？", "13": "你怎样称呼比你更伟大的存在？它让你感觉近还是远？", "14": "今天你的哪个选择让你更接近更好的本性？", "15": "你的自我身份在保护什么？它还需要这样做吗？", "16": "你的意图是什么？你能轻盈地持守它吗？", "17": "在允许自己感到圆满之前，你在等待达成什么？", "18": "大自然的哪一种简单触碰能让你安静下来？", "19": "当念头流过时，是谁在看着它们？", "20": "你的哪一部分在幕后等候？什么能让它走上前来？", "21": "你在哪里需要被认可？这种需要的背后是什么？", "22": "你最具灵性的体验是什么？它是如何发生的？", "23": "如果你已准备好失去，你会更享受什么？", "24": "你在别人身上寻找的圆满，已经在你身上的哪里？", "25": "有什么是你出于信任而接受、却从未亲自验证过的？", "26": "你欣赏别人的什么，而它其实已经在你身上？", "27": "你的渴望真正伸向的是什么？", "28": "今天你可以迈出怎样小而稳的一步？", "29": "当你沉入静默而不是躲避它时，你发现了什么？", "30": "当爱不求任何回报时，什么会改变？", "31": "你希望在外面找到的东西，有哪些其实可以在内在找到？", "32": "提醒自己你是海洋而不是波浪，会怎样影响你对自己、对生活及其可能性的感受？"}, "ja": {"1": "あなたの「私」という感覚は、どこから来るのでしょうか。", "2": "「私」という感覚の内側を見てください。そこに何が見つかりますか。", "3": "平凡な場所で聖なるものを感じたのは、どこでしたか。", "4": "あなたに身体と心があるなら、それらを使っているのは誰ですか。", "5": "この瞬間をあるがままに受け入れつつ、それでも思いやりをもって行動できますか。", "6": "一分間、今この瞬間に身を委ねると、何に気づきますか。", "7": "遠い昔のことを自分に許したら、何が変わるでしょうか。", "8": "あなたの人生のどこで、流れに逆らって漕いでいますか。", "9": "もう一つの自分の姿として見るのが最も難しい人は誰ですか。それはなぜですか。", "10": "あなたの静かな内なる声は何と言い、あなたの理性は何に反論しますか。", "11": "意味を自分で選べるとしたら、あなたは何を選びますか。", "12": "今のあなたの状況のうち、かつて自分が下した選択から生まれたものはどれですか。", "13": "自分より大きなものを、あなたは何と呼びますか。それは近く感じますか、遠く感じますか。", "14": "今日の選択のうち、より良い本性へとあなたを近づけたものはどれですか。", "15": "あなたの自我は何を守っていますか。それはまだ必要でしょうか。", "16": "あなたの意図は何ですか。それを軽やかに持っていられますか。", "17": "満たされていると感じることを自分に許す前に、何を成し遂げようと待っていますか。", "18": "自然のどんなささやかな触れ合いが、あなたを静めますか。", "19": "通り過ぎていく思考を、見ているのは誰ですか。", "20": "あなたのどの部分が舞台袖で待っていますか。何がそれを前に進ませるでしょうか。", "21": "あなたはどこで認められる必要を感じますか。その必要の下には何がありますか。", "22": "あなたにとって最も霊的な体験は何ですか。それはどのようにして起こりましたか。", "23": "失う覚悟ができていたら、何をもっと味わえるでしょうか。", "24": "他人に求める充足は、あなたの中のどこにすでに息づいていますか。", "25": "信頼して受け入れ、自分では一度も確かめていないことは何ですか。", "26": "他人に感嘆するもので、すでにあなたの中にあるものは何ですか。", "27": "あなたの憧れは、本当は何に向かって手を伸ばしていますか。", "28": "今日、どんな小さく着実な一歩を踏み出せますか。", "29": "避けずに静けさの中へ沈んでいくと、何が見つかりますか。", "30": "愛が見返りを何も求めないとき、何が変わりますか。", "31": "外に見つけたいと願っているもので、内側にも見つかるものは何ですか。", "32": "自分は波ではなく海だと思い出すことは、自分自身、人生、そしてその可能性への感じ方にどう影響しますか。"}, "ko": {"1": "당신의 ‘나’라는 느낌은 어디에서 오나요?", "2": "‘나’라는 느낌 안을 들여다보세요. 그곳에서 무엇을 발견하나요?", "3": "평범한 곳에서 신성함을 느낀 적은 어디였나요?", "4": "당신에게 몸과 마음이 있다면, 그것들을 쓰는 이는 누구인가요?", "5": "이 순간을 있는 그대로 받아들이면서도 정성껏 행동할 수 있나요?", "6": "현재 순간에서 1분 동안 쉴 때 무엇을 알아차리나요?", "7": "아주 오래전 일에 대해 자신을 용서한다면 무엇이 달라질까요?", "8": "당신의 삶 어디에서 물살을 거슬러 노를 젓고 있나요?", "9": "또 다른 자신의 모습으로 보기 가장 어려운 사람은 누구이며, 그 이유는 무엇인가요?", "10": "당신의 조용한 내면의 목소리는 무엇을 말하고, 당신의 이성은 무엇에 반박하나요?", "11": "의미를 스스로 선택할 수 있다면, 무엇을 선택하겠어요?", "12": "지금 당신의 상황 중 예전에 한 선택에서 비롯된 것은 무엇인가요?", "13": "자신보다 큰 존재를 무엇이라고 부르나요? 그것은 가깝게 느껴지나요, 멀게 느껴지나요?", "14": "오늘의 선택 중 더 나은 본성에 가까이 데려다준 것은 무엇인가요?", "15": "당신의 자아 정체성은 무엇을 지키고 있나요? 아직도 그럴 필요가 있나요?", "16": "당신의 의도는 무엇이며, 그것을 가볍게 붙들 수 있나요?", "17": "충만함을 느끼도록 자신을 허락하기 전에, 무엇을 이루기를 기다리고 있나요?", "18": "자연의 어떤 소박한 손길이 당신을 고요하게 하나요?", "19": "생각이 지나갈 때, 그것을 지켜보는 이는 누구인가요?", "20": "당신의 어느 부분이 무대 뒤에서 기다리고 있으며, 무엇이 그것을 앞으로 나오게 할까요?", "21": "어디에서 인정받기를 필요로 하나요? 그 필요 아래에는 무엇이 있나요?", "22": "당신의 가장 영적인 경험은 무엇이며, 어떻게 일어났나요?", "23": "잃을 준비가 되어 있다면 무엇을 더 즐길 수 있을까요?", "24": "다른 사람에게서 찾는 온전함은 이미 당신 안의 어디에 살고 있나요?", "25": "믿음으로 받아들였지만 스스로 확인해 본 적 없는 것은 무엇인가요?", "26": "다른 사람에게서 감탄하는 것 중 이미 당신 안에 있는 것은 무엇인가요?", "27": "당신의 그리움은 진정 무엇을 향해 손을 뻗고 있나요?", "28": "오늘 어떤 작지만 꾸준한 걸음을 내디딜 수 있나요?", "29": "피하지 않고 고요 속으로 가라앉을 때 무엇을 발견하나요?", "30": "사랑이 아무것도 돌려받으려 하지 않을 때 무엇이 달라지나요?", "31": "밖에서 찾으려는 것 중 안에서도 찾을 수 있는 것은 무엇인가요?", "32": "당신이 파도가 아니라 바다임을 스스로 상기하는 일은 자신과 삶, 그리고 삶의 가능성에 대한 느낌에 어떤 영향을 주나요?"}, "ar": {"1": "من أين يأتي إحساسك بـ«الأنا»؟", "2": "انظر داخل إحساس «الأنا». ماذا تجد هناك؟", "3": "أين شعرت بالمقدّس في مكان عادي؟", "4": "إن كان لك جسد وعقل، فمن الذي يستخدمهما؟", "5": "هل تستطيع قبول هذه اللحظة كما هي وأن تتصرف مع ذلك بعناية؟", "6": "ماذا تلاحظ حين تستريح دقيقة في اللحظة الحاضرة؟", "7": "ما الذي سيتغير لو سامحت نفسك على أمر مضى منذ زمن بعيد؟", "8": "أين في حياتك تجدّف عكس التيار؟", "9": "من الأصعب عليك أن تراه صورة أخرى من ذاتك، ولماذا؟", "10": "ماذا يقول صوتك الداخلي الهادئ مما يعارضه عقلك؟", "11": "إن كان المعنى من اختيارك، فماذا تختار؟", "12": "أيّ ظروفك الحالية نشأ من اختيار اتخذته يومًا؟", "13": "بأي اسم تسمّي ما هو أعظم منك، وهل تشعر به قريبًا أم بعيدًا؟", "14": "أيّ اختيارات اليوم قرّبتك من طبيعتك الأفضل؟", "15": "ماذا تحمي هويتك الأنوية، وهل ما زالت بحاجة إلى ذلك؟", "16": "ما نيّتك، وهل تستطيع أن تمسك بها برفق؟", "17": "ما الذي تنتظر تحقيقه قبل أن تسمح لنفسك بالشعور بالاكتمال؟", "18": "أيّ لمسة بسيطة من الطبيعة تهدّئك؟", "19": "من الذي يراقب أفكارك وهي تمرّ؟", "20": "أيّ جزء منك ينتظر خلف الكواليس، وما الذي يسمح له بالتقدّم؟", "21": "أين تحتاج إلى أن يُعترف بك، وما الذي يكمن تحت هذه الحاجة؟", "22": "ما أكثر تجاربك روحانيةً، وكيف حدثت؟", "23": "ما الذي كنت ستستمتع به أكثر لو كنت مستعدًا لفقدانه؟", "24": "أين يعيش فيك أصلًا الاكتمال الذي تطلبه عند الآخرين؟", "25": "ما الذي قبلته عن ثقة ولم تتحقق منه بنفسك قط؟", "26": "ما الذي تُعجب به في الآخرين وهو يعيش فيك أصلًا؟", "27": "إلى ماذا يمتدّ شوقك حقًا؟", "28": "ما الخطوة الصغيرة الثابتة التي تستطيع أن تخطوها اليوم؟", "29": "ماذا تجد حين تغوص في السكون بدل أن تتجنبه؟", "30": "ماذا يتغيّر حين لا يطلب الحب شيئًا في المقابل؟", "31": "ما الذي ترجو أن تجده في الخارج وبإمكانك أن تجده في الداخل؟", "32": "كيف يؤثر تذكيرك نفسك بأنك المحيط لا الموجة في شعورك تجاه نفسك وحياتك وإمكاناتها؟"}, "hi": {"1": "आपके \"मैं\" का एहसास कहाँ से आता है?", "2": "\"मैं\" के एहसास के भीतर झाँकिए। वहाँ आपको क्या मिलता है?", "3": "साधारण जगह में आपने पवित्रता कहाँ महसूस की?", "4": "यदि आपके पास शरीर और मन है, तो उन्हें इस्तेमाल करने वाला कौन है?", "5": "क्या आप इस क्षण को जैसा है वैसा स्वीकार करके भी सावधानी से कार्य कर सकते हैं?", "6": "एक मिनट वर्तमान क्षण में ठहरने पर आप क्या देखते हैं?", "7": "बहुत पुरानी किसी बात के लिए खुद को माफ़ कर दें तो क्या बदलेगा?", "8": "आपके जीवन में कहाँ आप धारा के विपरीत नाव खे रहे हैं?", "9": "किसे अपना ही दूसरा रूप देखना सबसे कठिन है, और क्यों?", "10": "आपकी शांत आंतरिक आवाज़ क्या कहती है जिसके विरुद्ध आपकी तर्कबुद्धि खड़ी होती है?", "11": "यदि अर्थ चुनना आपके हाथ में है, तो आप क्या चुनते हैं?", "12": "आपकी वर्तमान परिस्थितियों में से कौन-सी कभी किए गए चुनाव से उपजी है?", "13": "जो आपसे महान है उसे आप क्या नाम देते हैं, और वह निकट लगता है या दूर?", "14": "आज के कौन-से चुनाव ने आपको अपनी बेहतर प्रकृति के क़रीब किया?", "15": "आपकी अहं-पहचान किसकी रक्षा कर रही है, और क्या उसे अब भी ऐसा करना ज़रूरी है?", "16": "आपका संकल्प क्या है, और क्या आप उसे हल्के हाथ से थाम सकते हैं?", "17": "खुद को पूर्ण महसूस करने देने से पहले आप कौन-सी उपलब्धि की प्रतीक्षा कर रहे हैं?", "18": "प्रकृति का कौन-सा सरल स्पर्श आपको शांत करता है?", "19": "जब आपके विचार गुज़रते हैं, तो उन्हें कौन देख रहा है?", "20": "आपका कौन-सा हिस्सा नेपथ्य में प्रतीक्षा कर रहा है, और उसे आगे आने में क्या मदद करेगा?", "21": "आपको कहाँ पहचाने जाने की ज़रूरत महसूस होती है, और उस ज़रूरत के नीचे क्या है?", "22": "आपका सबसे आध्यात्मिक अनुभव क्या है, और वह कैसे घटित हुआ?", "23": "यदि आप खोने को तैयार होते तो किसका और अधिक आनंद लेते?", "24": "जो पूर्णता आप दूसरों में खोजते हैं, वह आपके भीतर पहले से कहाँ बसी है?", "25": "आपने भरोसे पर क्या मान लिया है जिसे आपने कभी स्वयं नहीं परखा?", "26": "आप दूसरों में किसकी सराहना करते हैं जो पहले से आपके भीतर है?", "27": "आपकी लालसा वास्तव में किस ओर हाथ बढ़ा रही है?", "28": "आज आप कौन-सा छोटा, स्थिर क़दम उठा सकते हैं?", "29": "जब आप शांति से बचने के बजाय उसमें डूबते हैं, तो आपको क्या मिलता है?", "30": "जब प्रेम बदले में कुछ नहीं माँगता, तो क्या बदल जाता है?", "31": "आप बाहर जो पाने की आशा रखते हैं, वह क्या भीतर मिल सकता है?", "32": "खुद को याद दिलाना कि आप लहर नहीं, महासागर हैं, आपके अपने बारे में, अपने जीवन और उसकी संभावनाओं के बारे में महसूस करने के ढंग को कैसे प्रभावित करता है?"}, "nl": {"1": "Waar komt je gevoel van «ik» vandaan?", "2": "Kijk naar binnen, in het gevoel van «ik». Wat vind je daar?", "3": "Waar heb je het heilige gevoeld op een gewone plek?", "4": "Als je een lichaam en een geest hebt, wie is dan degene die ze gebruikt?", "5": "Kun je dit moment accepteren zoals het is en toch zorgvuldig handelen?", "6": "Wat merk je op als je een minuut rust in het huidige moment?", "7": "Wat zou er veranderen als je jezelf iets van lang geleden vergaf?", "8": "Waar in je leven roei je tegen de stroom in?", "9": "Wie vind je het moeilijkst te zien als een andere vorm van jezelf, en waarom?", "10": "Wat zegt je stille innerlijke stem waar je verstand tegenin gaat?", "11": "Als betekenis aan jou is om te kiezen, wat kies je dan?", "12": "Welke van je huidige omstandigheden is voortgekomen uit een keuze die je ooit maakte?", "13": "Welke naam geef je aan wat groter is dan jij, en voelt het dichtbij of veraf?", "14": "Welke van je keuzes van vandaag bracht je dichter bij je betere natuur?", "15": "Wat beschermt je ego-identiteit, en heeft ze dat nog nodig?", "16": "Wat is je bedoeling, en kun je die licht vasthouden?", "17": "Waarop wacht je om te bereiken voordat je jezelf toestaat volheid te voelen?", "18": "Welke eenvoudige aanraking met de natuur maakt je stil?", "19": "Wie kijkt naar je gedachten terwijl ze voorbijgaan?", "20": "Welk deel van jou wacht in de coulissen, en wat zou het naar voren laten stappen?", "21": "Waar heb je erkenning nodig, en wat ligt onder die behoefte?", "22": "Wat is je meest spirituele ervaring, en hoe kwam die tot stand?", "23": "Waar zou je meer van genieten als je bereid was het te verliezen?", "24": "Waar leeft de volheid die je bij anderen zoekt al in jou?", "25": "Wat heb je op vertrouwen aangenomen zonder het ooit zelf te toetsen?", "26": "Wat bewonder je in anderen dat al in jou leeft?", "27": "Waarnaar reikt je verlangen werkelijk?", "28": "Welke kleine, gestage stap kun je vandaag zetten?", "29": "Wat vind je wanneer je in de stilte wegzinkt in plaats van haar te ontwijken?", "30": "Wat verandert er wanneer liefde niets terugvraagt?", "31": "Wat hoop je buiten jezelf te vinden dat je ook binnenin kunt vinden?", "32": "Hoe beïnvloedt het jezelf eraan herinneren dat je de oceaan bent en niet de golf, hoe je je voelt over jezelf, je leven en de mogelijkheden ervan?"}, "pl": {"1": "Skąd bierze się twoje poczucie „ja”?", "2": "Zajrzyj w głąb poczucia „ja”. Co tam znajdujesz?", "3": "Gdzie w zwykłym miejscu pojawiło się w tobie poczucie świętości?", "4": "Jeśli masz ciało i umysł, kim jest ten, kto z nich korzysta?", "5": "Czy możesz przyjąć tę chwilę taką, jaka jest, i mimo to działać z troską?", "6": "Co zauważasz, gdy przez minutę odpoczywasz w teraźniejszości?", "7": "Co by się zmieniło, gdyby doszło do przebaczenia sobie czegoś, co wydarzyło się dawno temu?", "8": "W jakiej części swojego życia płyniesz pod prąd?", "9": "Kogo najtrudniej ci dostrzec jako inną postać samego siebie i dlaczego?", "10": "Co mówi twój cichy wewnętrzny głos, czemu sprzeciwia się twój rozum?", "11": "Jeśli sens jest do wyboru, co wybierasz?", "12": "Która z twoich obecnych okoliczności wyrosła z wyboru dokonanego kiedyś przez ciebie?", "13": "Jak nazywasz to, co jest większe od ciebie, i czy wydaje się bliskie, czy dalekie?", "14": "Który z dzisiejszych wyborów przybliżył cię do twojej lepszej natury?", "15": "Co chroni twoja tożsamość ego i czy wciąż tego potrzebuje?", "16": "Jaki masz zamiar i czy potrafisz trzymać go lekko?", "17": "Na co czekasz, zanim pozwolisz sobie poczuć pełnię?", "18": "Jaki prosty dotyk natury cię uspokaja?", "19": "Kto obserwuje twoje myśli, gdy przepływają?", "20": "Która część ciebie czeka za kulisami i co pozwoliłoby jej wystąpić naprzód?", "21": "Gdzie potrzebujesz uznania i co kryje się pod tą potrzebą?", "22": "Jakie jest twoje najbardziej duchowe doświadczenie i jak do niego doszło?", "23": "Co cieszyłoby cię bardziej, gdyby utrata tego przestała cię przerażać?", "24": "Gdzie pełnia, której szukasz u innych, już w tobie mieszka?", "25": "Co wzięło się u ciebie na wiarę i nigdy nie zostało przez ciebie sprawdzone?", "26": "Co podziwiasz w innych, a już w tobie mieszka?", "27": "Po co naprawdę sięga twoja tęsknota?", "28": "Jaki mały, stały krok możesz zrobić dziś?", "29": "Co znajdujesz, gdy zanurzasz się w ciszy zamiast jej unikać?", "30": "Co się zmienia, gdy miłość o nic nie prosi w zamian?", "31": "Co chcesz znaleźć na zewnątrz, a możesz odnaleźć w sobie?", "32": "Jak przypominanie sobie, że jesteś oceanem, a nie falą, wpływa na to, co czujesz wobec siebie, swojego życia i jego możliwości?"}, "sv": {"1": "Varifrån kommer din känsla av ”jag”?", "2": "Titta in i känslan av ”jag”. Vad hittar du där?", "3": "Var har du känt det heliga på en vanlig plats?", "4": "Om du har en kropp och ett sinne, vem är det som använder dem?", "5": "Kan du acceptera det här ögonblicket som det är och ändå handla med omsorg?", "6": "Vad märker du när du vilar en minut i nuet?", "7": "Vad skulle förändras om du förlät dig själv för något som hände för länge sedan?", "8": "Var i ditt liv ror du mot strömmen?", "9": "Vem har du svårast att se som en annan form av dig själv, och varför?", "10": "Vad säger din tysta inre röst som ditt förnuft argumenterar emot?", "11": "Om meningen är din att välja, vad väljer du?", "12": "Vilken av dina nuvarande omständigheter växte fram ur ett val du en gång gjorde?", "13": "Vilket namn ger du det som är större än du, och känns det nära eller långt borta?", "14": "Vilket av dagens val förde dig närmare din bättre natur?", "15": "Vad skyddar din ego-identitet, och behöver den det fortfarande?", "16": "Vad är din avsikt, och kan du hålla den lätt?", "17": "Vad väntar du på att uppnå innan du tillåter dig att känna dig hel?", "18": "Vilken enkel beröring av naturen lugnar dig?", "19": "Vem betraktar dina tankar medan de passerar?", "20": "Vilken del av dig väntar bakom kulisserna, och vad skulle låta den kliva fram?", "21": "Var behöver du bli erkänd, och vad ligger under det behovet?", "22": "Vad är din mest andliga upplevelse, och hur kom den till?", "23": "Vad skulle du njuta mer av om du var beredd att förlora det?", "24": "Var lever den helhet du söker hos andra redan i dig?", "25": "Vad har du tagit på förtroende utan att någonsin själv pröva det?", "26": "Vad beundrar du hos andra som redan lever i dig?", "27": "Vad sträcker sig din längtan verkligen mot?", "28": "Vilket litet, jämnt steg kan du ta i dag?", "29": "Vad hittar du när du sjunker ner i stillheten i stället för att undvika den?", "30": "Vad förändras när kärlek inte ber om något tillbaka?", "31": "Vad hoppas du finna utanför som du kan finna inom dig?", "32": "Hur påverkar det hur du känner för dig själv, ditt liv och dess möjligheter att påminna dig om att du är havet och inte vågen?"}, "tr": {"1": "“Ben” duygunuz nereden geliyor?", "2": "“Ben” duygusunun içine bakın. Orada ne buluyorsunuz?", "3": "Kutsalı sıradan bir yerde nerede hissettiniz?", "4": "Bir bedeniniz ve zihniniz varsa, onları kullanan kimdir?", "5": "Bu anı olduğu gibi kabul edip yine de özenle hareket edebilir misiniz?", "6": "Bir dakika şimdiki anda dinlendiğinizde neyi fark ediyorsunuz?", "7": "Çok eskiden kalma bir şey için kendinizi bağışlasaydınız ne değişirdi?", "8": "Hayatınızın neresinde akıntıya karşı kürek çekiyorsunuz?", "9": "Kimi kendinizin başka bir biçimi olarak görmek en zor geliyor ve neden?", "10": "Sessiz iç sesiniz neyi söylüyor ki aklınız ona karşı çıkıyor?", "11": "Anlam sizin seçiminizse, neyi seçiyorsunuz?", "12": "Şimdiki koşullarınızdan hangisi bir zamanlar yaptığınız bir seçimden doğdu?", "13": "Sizden büyük olana hangi adı veriyorsunuz ve o size yakın mı yoksa uzak mı geliyor?", "14": "Bugünkü seçimlerinizden hangisi sizi daha iyi doğanıza yaklaştırdı?", "15": "Ego kimliğiniz neyi koruyor ve buna hâlâ ihtiyacı var mı?", "16": "Niyetiniz nedir ve onu hafifçe tutabilir misiniz?", "17": "Kendinizi tamam hissetmenize izin vermeden önce neyi başarmayı bekliyorsunuz?", "18": "Doğanın hangi basit dokunuşu sizi sakinleştiriyor?", "19": "Düşünceleriniz geçip giderken onları kim izliyor?", "20": "Sizin hangi parçanız kulislerde bekliyor ve onun öne çıkmasına ne izin verirdi?", "21": "Nerede tanınmaya ihtiyaç duyuyorsunuz ve bu ihtiyacın altında ne yatıyor?", "22": "En manevi deneyiminiz nedir ve nasıl ortaya çıktı?", "23": "Kaybetmeye hazır olsaydınız neyin tadını daha çok çıkarırdınız?", "24": "Başkalarında aradığınız bütünlük zaten sizde nerede yaşıyor?", "25": "Kendiniz hiç doğrulamadan güvenle kabul ettiğiniz şey nedir?", "26": "Başkalarında hayran olduğunuz ve zaten sizde yaşayan şey nedir?", "27": "Özleminiz gerçekte neye uzanıyor?", "28": "Bugün atabileceğiniz küçük, istikrarlı adım nedir?", "29": "Sessizlikten kaçmak yerine ona daldığınızda ne buluyorsunuz?", "30": "Sevgi karşılığında hiçbir şey istemediğinde ne değişir?", "31": "Dışarıda bulmayı umduğunuz ve içeride bulabileceğiniz şey nedir?", "32": "Okyanus olduğunuzu, dalga olmadığınızı kendinize hatırlatmak, kendinize, hayatınıza ve olanaklarına dair hislerinizi nasıl etkiliyor?"}, "id": {"1": "Dari mana datangnya rasa “aku” Anda?", "2": "Lihatlah ke dalam rasa “aku”. Apa yang Anda temukan di sana?", "3": "Di mana Anda merasakan yang sakral di tempat yang biasa?", "4": "Jika Anda memiliki tubuh dan pikiran, siapakah yang menggunakannya?", "5": "Bisakah Anda menerima saat ini apa adanya dan tetap bertindak dengan penuh perhatian?", "6": "Apa yang Anda sadari saat beristirahat semenit dalam saat ini?", "7": "Apa yang akan berubah jika Anda memaafkan diri atas sesuatu di masa lalu yang jauh?", "8": "Di bagian mana dari hidup Anda, Anda mendayung melawan arus?", "9": "Siapa yang paling sulit Anda lihat sebagai wujud lain dari diri Anda, dan mengapa?", "10": "Apa yang dikatakan suara batin Anda yang tenang, yang dibantah oleh nalar Anda?", "11": "Jika makna adalah pilihan Anda, apa yang Anda pilih?", "12": "Keadaan Anda saat ini yang mana yang tumbuh dari pilihan yang pernah Anda buat?", "13": "Nama apa yang Anda berikan pada yang lebih besar dari Anda, dan apakah terasa dekat atau jauh?", "14": "Pilihan Anda hari ini yang mana yang mendekatkan Anda pada kodrat terbaik Anda?", "15": "Apa yang dilindungi identitas ego Anda, dan apakah ia masih memerlukannya?", "16": "Apa niat Anda, dan bisakah Anda memegangnya dengan ringan?", "17": "Apa yang Anda tunggu untuk dicapai sebelum mengizinkan diri merasa utuh?", "18": "Sentuhan sederhana alam apa yang menenangkan Anda?", "19": "Siapa yang mengamati pikiran Anda saat ia berlalu?", "20": "Bagian diri Anda yang mana yang menunggu di balik layar, dan apa yang akan memungkinkannya melangkah maju?", "21": "Di mana Anda butuh pengakuan, dan apa yang ada di balik kebutuhan itu?", "22": "Apa pengalaman paling spiritual Anda, dan bagaimana hal itu terjadi?", "23": "Apa yang akan lebih Anda nikmati jika Anda siap kehilangannya?", "24": "Di mana keutuhan yang Anda cari pada orang lain sebenarnya sudah hidup dalam diri Anda?", "25": "Apa yang Anda terima begitu saja atas dasar percaya dan belum pernah Anda buktikan sendiri?", "26": "Apa yang Anda kagumi pada orang lain yang sebenarnya sudah hidup dalam diri Anda?", "27": "Ke arah apa kerinduan Anda sebenarnya menjangkau?", "28": "Langkah kecil dan mantap apa yang bisa Anda ambil hari ini?", "29": "Apa yang Anda temukan saat tenggelam dalam keheningan alih-alih menghindarinya?", "30": "Apa yang berubah ketika cinta tidak meminta apa pun sebagai balasan?", "31": "Apa yang Anda harap temukan di luar yang sebenarnya bisa ditemukan di dalam?", "32": "Bagaimana mengingatkan diri bahwa Anda adalah samudra dan bukan ombak memengaruhi perasaan Anda terhadap diri sendiri, hidup Anda, dan kemungkinannya?"}, "uk": {"1": "Звідки береться ваше відчуття «я»?", "2": "Зазирніть усередину відчуття «я». Що ви там знаходите?", "3": "Де ви відчували священне у звичайному місці?", "4": "Якщо у вас є тіло й розум, хто той, хто ними користується?", "5": "Чи можете ви прийняти цю мить такою, якою вона є, і все одно діяти з турботою?", "6": "Що ви помічаєте, коли хвилину відпочиваєте в теперішньому моменті?", "7": "Що змінилося б, якби ви пробачили собі щось давнє?", "8": "Де у вашому житті ви гребете проти течії?", "9": "Кого вам найважче побачити як іншу форму самого себе, і чому?", "10": "Що каже ваш тихий внутрішній голос такого, з чим сперечається ваш розум?", "11": "Якщо сенс ви обираєте самі, що ви обираєте?", "12": "Яка з ваших теперішніх обставин виросла з вибору, який ви колись зробили?", "13": "Яке ім’я ви даєте тому, що більше за вас, і чи відчувається воно близьким, чи далеким?", "14": "Який із ваших сьогоднішніх виборів наблизив вас до вашої кращої природи?", "15": "Що захищає ваша его-ідентичність, і чи потрібен їй ще цей захист?", "16": "Який ваш намір, і чи можете ви тримати його легко?", "17": "Чого ви чекаєте досягти, перш ніж дозволите собі відчути повноту?", "18": "Який простий дотик природи вас заспокоює?", "19": "Хто спостерігає за вашими думками, поки вони минають?", "20": "Яка частина вас чекає за лаштунками, і що дозволило б їй вийти вперед?", "21": "Де вам потрібне визнання, і що ховається під цією потребою?", "22": "Який ваш найдуховніший досвід і як він виник?", "23": "Чим ви тішилися б більше, якби були готові це втратити?", "24": "Де вже живе у вас та повнота, яку ви шукаєте в інших?", "25": "Що ви прийняли на віру і жодного разу не перевірили самі?", "26": "Чим ви захоплюєтеся в інших, що вже живе у вас?", "27": "До чого насправді тягнеться ваша туга?", "28": "Який невеликий стійкий крок ви можете зробити сьогодні?", "29": "Що ви знаходите, коли занурюєтеся в тишу, замість того щоб її уникати?", "30": "Що змінюється, коли любов нічого не просить натомість?", "31": "Що ви сподіваєтеся знайти зовні, що можна знайти всередині?", "32": "Як нагадування собі, що ви — океан, а не хвиля, впливає на те, що ви відчуваєте до себе, свого життя та його можливостей?"}, "zh-tw": {"1": "你的「我」之感從何而來？", "2": "向「我」之感的內部看一看。你在那裡發現了什麼？", "3": "你在哪個平凡的地方感受過神聖？", "4": "如果你擁有身體和心智，那麼使用它們的是誰？", "5": "你能接受此刻本來的樣子，並依然用心去行動嗎？", "6": "當你在當下安住一分鐘，你注意到了什麼？", "7": "如果你原諒自己很久以前的一件事，會有什麼改變？", "8": "在你的生活中，你在哪裡逆流划船？", "9": "你最難把誰看作另一種形式的自己？為什麼？", "10": "你安靜的內在聲音說了什麼，是你的理性所反對的？", "11": "如果意義由你來選擇，你選擇什麼？", "12": "你現在的哪種處境，源於你曾經做出的某個選擇？", "13": "你怎樣稱呼比你更偉大的存在？它讓你感覺近還是遠？", "14": "今天你的哪個選擇讓你更接近更好的本性？", "15": "你的自我身份在保護什麼？它還需要這樣做嗎？", "16": "你的意圖是什麼？你能輕盈地持守它嗎？", "17": "在允許自己感到圓滿之前，你在等待達成什麼？", "18": "大自然的哪一種簡單觸碰能讓你安靜下來？", "19": "當念頭流過時，是誰在看著它們？", "20": "你的哪一部分在幕後等候？什麼能讓它走上前來？", "21": "你在哪裡需要被認可？這種需要的背後是什麼？", "22": "你最具靈性的體驗是什麼？它是如何發生的？", "23": "如果你已準備好失去，你會更享受什麼？", "24": "你在別人身上尋找的圓滿，已經在你身上的哪裡？", "25": "有什麼是你出於信任而接受、卻從未親自驗證過的？", "26": "你欣賞別人的什麼，而它其實已經在你身上？", "27": "你的渴望真正伸向的是什麼？", "28": "今天你可以邁出怎樣小而穩的一步？", "29": "當你沉入靜默而不是躲避它時，你發現了什麼？", "30": "當愛不求任何回報時，什麼會改變？", "31": "你希望在外面找到的東西，有哪些其實可以在內在找到？", "32": "提醒自己你是海洋而不是波浪，會怎樣影響你對自己、對生活及其可能性的感受？"}, "th": {"1": "ความรู้สึกว่า “ฉัน” ของคุณมาจากไหน", "2": "มองเข้าไปในความรู้สึกว่า “ฉัน” คุณพบอะไรอยู่ที่นั่น", "3": "คุณเคยสัมผัสความศักดิ์สิทธิ์ในที่ธรรมดาๆ ที่ไหน", "4": "ถ้าคุณมีกายและใจ ใครคือผู้ใช้พวกมัน", "5": "คุณยอมรับช่วงเวลานี้ตามที่เป็น แล้วยังลงมือทำด้วยความใส่ใจได้ไหม", "6": "คุณสังเกตเห็นอะไรเมื่อพักอยู่กับปัจจุบันขณะสักหนึ่งนาที", "7": "อะไรจะเปลี่ยนไปถ้าคุณให้อภัยตัวเองในเรื่องที่ผ่านมานานแล้ว", "8": "ในชีวิตของคุณ คุณกำลังพายทวนกระแสน้ำตรงไหน", "9": "ใครที่คุณมองว่าเป็นอีกรูปหนึ่งของตัวเองได้ยากที่สุด และเพราะอะไร", "10": "เสียงเงียบในใจของคุณพูดอะไรที่เหตุผลของคุณโต้แย้ง", "11": "ถ้าความหมายเป็นสิ่งที่คุณเลือกได้ คุณเลือกอะไร", "12": "สถานการณ์ปัจจุบันข้อใดของคุณเติบโตมาจากการเลือกที่คุณเคยทำ", "13": "คุณเรียกสิ่งที่ยิ่งใหญ่กว่าคุณว่าอะไร และรู้สึกว่าใกล้หรือไกล", "14": "การเลือกวันนี้ข้อใดพาคุณเข้าใกล้ธรรมชาติที่ดีกว่าของตน", "15": "อัตลักษณ์แห่งอัตตาของคุณกำลังปกป้องอะไร และมันยังจำเป็นต้องทำอยู่ไหม", "16": "คุณตั้งใจอะไร และคุณถือมันไว้อย่างเบาๆ ได้ไหม", "17": "คุณรอให้บรรลุอะไรก่อนจะยอมให้ตัวเองรู้สึกสมบูรณ์", "18": "สัมผัสเรียบง่ายจากธรรมชาติแบบไหนที่ทำให้คุณสงบ", "19": "ใครกำลังเฝ้าดูความคิดของคุณขณะที่มันผ่านไป", "20": "ส่วนไหนของคุณรออยู่หลังฉาก และอะไรจะทำให้มันก้าวออกมาได้", "21": "คุณต้องการการยอมรับที่ไหน และอะไรอยู่ใต้ความต้องการนั้น", "22": "ประสบการณ์ทางจิตวิญญาณที่ลึกซึ้งที่สุดของคุณคืออะไร และเกิดขึ้นได้อย่างไร", "23": "คุณจะเพลิดเพลินกับอะไรมากขึ้นถ้าพร้อมจะสูญเสียมัน", "24": "ความสมบูรณ์ที่คุณแสวงหาในผู้อื่นมีอยู่ในตัวคุณแล้วตรงไหน", "25": "มีอะไรที่คุณยอมรับด้วยความไว้วางใจโดยไม่เคยพิสูจน์ด้วยตัวเอง", "26": "คุณชื่นชมอะไรในผู้อื่นที่มีอยู่ในตัวคุณแล้ว", "27": "ความโหยหาของคุณกำลังเอื้อมไปหาอะไรจริงๆ", "28": "วันนี้คุณก้าวเล็กๆ ที่มั่นคงอะไรได้บ้าง", "29": "คุณพบอะไรเมื่อจมลงในความนิ่งแทนที่จะหลีกหนี", "30": "อะไรเปลี่ยนไปเมื่อความรักไม่เรียกร้องสิ่งตอบแทน", "31": "สิ่งที่คุณหวังจะพบข้างนอก มีอะไรที่พบได้ข้างใน", "32": "การเตือนตัวเองว่าคุณคือมหาสมุทรไม่ใช่คลื่น ส่งผลต่อความรู้สึกที่คุณมีต่อตัวเอง ชีวิต และความเป็นไปได้ของชีวิตอย่างไร"}, "he": {"1": "מאיפה מגיעה תחושת ה״אני״ שלך?", "2": "הביטו פנימה אל תחושת ה״אני״. מה אתם מוצאים שם?", "3": "היכן חשת את הקדוש במקום רגיל?", "4": "אם יש לך גוף ומחשבה, מי זה שמשתמש בהם?", "5": "האם תוכל לקבל את הרגע הזה כפי שהוא ועדיין לפעול בתשומת לב?", "6": "מה אתה מבחין כשאתה נח דקה ברגע הנוכחי?", "7": "מה היה משתנה אילו סלחת לעצמך על דבר שהיה מזמן?", "8": "היכן בחייך אתה חותר נגד הזרם?", "9": "את מי הכי קשה לראות כצורה אחרת של עצמך, ולמה?", "10": "מה אומר קולך הפנימי השקט, שההיגיון שלך מתנגד לו?", "11": "אם המשמעות היא לבחירתך, מה אתה בוחר?", "12": "איזה מנסיבותיך הנוכחיות צמח מבחירה שעשית פעם?", "13": "איזה שם אתה נותן למה שגדול ממך, והאם הוא מרגיש קרוב או רחוק?", "14": "איזו מבחירותיך היום קירבה אותך אל טבעך הטוב יותר?", "15": "מה זהות האגו שלך מגנה עליו, והאם היא עדיין צריכה?", "16": "מהי כוונתך, והאם תוכל להחזיק בה בקלילות?", "17": "מה אתה מחכה להשיג לפני שתרשה לעצמך להרגיש שלם?", "18": "איזה מגע פשוט של הטבע מרגיע אותך?", "19": "מי צופה במחשבותיך בעודן חולפות?", "20": "איזה חלק בך ממתין מאחורי הקלעים, ומה יאפשר לו להתקדם?", "21": "היכן אתה זקוק להכרה, ומה מסתתר מתחת לצורך הזה?", "22": "מהי החוויה הרוחנית ביותר שלך, וכיצד היא התרחשה?", "23": "ממה היית נהנה יותר אילו היית מוכן לאבד אותו?", "24": "היכן השלמות שאתה מחפש באחרים כבר חיה בתוכך?", "25": "מה קיבלת באמון מבלי לאמת בעצמך מעולם?", "26": "במה אתה מעריץ אחרים, שכבר חי בתוכך?", "27": "אל מה כמיהתך מושיטה יד באמת?", "28": "איזה צעד קטן ויציב תוכל לעשות היום?", "29": "מה אתה מוצא כשאתה שוקע בשקט במקום להימנע ממנו?", "30": "מה משתנה כשאהבה אינה מבקשת דבר בתמורה?", "31": "מה אתה מקווה למצוא בחוץ שאפשר למצוא בפנים?", "32": "כיצד התזכורת העצמית שאתה האוקיינוס ולא הגל משפיעה על האופן שבו אתה מרגיש כלפי עצמך, חייך והאפשרויות שבהם?"}, "mr": {"1": "तुमच्या \"मी\" पणाची जाणीव कुठून येते?", "2": "\"मी\" च्या जाणिवेच्या आत डोकावून पहा. तिथे तुम्हाला काय सापडते?", "3": "सामान्य ठिकाणी तुम्हाला पावित्र्य कुठे जाणवले?", "4": "तुम्हाला शरीर आणि मन असेल, तर त्यांचा वापर करणारा कोण आहे?", "5": "हा क्षण जसा आहे तसा स्वीकारूनही तुम्ही काळजीपूर्वक कृती करू शकता का?", "6": "एक मिनिट वर्तमान क्षणात विसावल्यावर तुम्हाला काय जाणवते?", "7": "खूप जुन्या एखाद्या गोष्टीसाठी स्वतःला माफ केलेत, तर काय बदलेल?", "8": "तुमच्या आयुष्यात कुठे तुम्ही प्रवाहाच्या उलट वल्हवत आहात?", "9": "स्वतःचेच दुसरे रूप म्हणून कोणाकडे पाहणे सर्वात कठीण आहे, आणि का?", "10": "तुमचा शांत अंतर्मनाचा आवाज काय सांगतो, ज्याच्याशी तुमची बुद्धी वाद घालते?", "11": "अर्थ निवडणे तुमच्या हातात असेल, तर तुम्ही काय निवडता?", "12": "तुमची सध्याची कोणती परिस्थिती तुम्ही एकेकाळी केलेल्या निवडीतून उगवली?", "13": "जे तुमच्यापेक्षा महान आहे त्याला तुम्ही कोणते नाव देता, आणि ते जवळ वाटते की दूर?", "14": "आजच्या कोणत्या निवडीने तुम्हाला तुमच्या उत्तम स्वभावाकडे नेले?", "15": "तुमची अहंकार-ओळख कशाचे रक्षण करत आहे, आणि तिला अजूनही ते करण्याची गरज आहे का?", "16": "तुमचा संकल्प काय आहे, आणि तो तुम्ही हलक्या हाताने धरू शकता का?", "17": "स्वतःला पूर्ण वाटू देण्याआधी तुम्ही काय साध्य होण्याची वाट पाहत आहात?", "18": "निसर्गाचा कोणता साधा स्पर्श तुम्हाला शांत करतो?", "19": "तुमचे विचार जात असताना त्यांना कोण पाहत आहे?", "20": "तुमचा कोणता भाग पडद्यामागे वाट पाहत आहे, आणि त्याला पुढे येऊ देण्यासाठी काय हवे?", "21": "तुम्हाला कुठे ओळखले जाण्याची गरज वाटते, आणि त्या गरजेच्या खाली काय आहे?", "22": "तुमचा सर्वात आध्यात्मिक अनुभव कोणता, आणि तो कसा घडला?", "23": "गमावण्यास तयार असतात तर तुम्ही कशाचा अधिक आनंद घेतला असता?", "24": "इतरांमध्ये तुम्ही शोधता ती परिपूर्णता तुमच्यात आधीच कुठे वसते?", "25": "तुम्ही विश्वासाने काय स्वीकारले आहे जे स्वतः कधीच पडताळले नाही?", "26": "इतरांमधील कशाचे तुम्हाला कौतुक वाटते जे आधीच तुमच्यात आहे?", "27": "तुमची ओढ खरोखर कशाकडे हात पुढे करत आहे?", "28": "आज तुम्ही कोणते लहान, स्थिर पाऊल उचलू शकता?", "29": "शांततेपासून दूर पळण्याऐवजी तिच्यात बुडल्यावर तुम्हाला काय सापडते?", "30": "प्रेम बदल्यात काहीही मागत नाही तेव्हा काय बदलते?", "31": "बाहेर सापडेल अशी तुम्ही आशा करता ते काय आहे, जे आतही सापडू शकते?", "32": "आपण लाट नसून महासागर आहोत याची स्वतःला आठवण करून दिल्याने स्वतःबद्दल, आपल्या आयुष्याबद्दल आणि त्यातील शक्यतांबद्दल तुम्हाला कसे वाटते यावर काय परिणाम होतो?"}, "gu": {"1": "તમારા \"હું\" પણાની અનુભૂતિ ક્યાંથી આવે છે?", "2": "\"હું\" ની અનુભૂતિની અંદર જુઓ. ત્યાં તમને શું મળે છે?", "3": "સામાન્ય જગ્યાએ તમે પવિત્રતા ક્યાં અનુભવી?", "4": "જો તમારી પાસે શરીર અને મન છે, તો તેમનો ઉપયોગ કરનાર કોણ છે?", "5": "શું તમે આ ક્ષણને જેવી છે તેવી સ્વીકારીને પણ કાળજીથી કાર્ય કરી શકો છો?", "6": "એક મિનિટ વર્તમાન ક્ષણમાં વિશ્રામ કરતાં તમને શું જણાય છે?", "7": "ખૂબ જૂની કોઈ વાત માટે પોતાને માફ કરો તો શું બદલાશે?", "8": "તમારા જીવનમાં ક્યાં તમે પ્રવાહની સામે હલેસાં મારી રહ્યા છો?", "9": "પોતાના જ બીજા સ્વરૂપ તરીકે કોને જોવું સૌથી અઘરું છે, અને શા માટે?", "10": "તમારો શાંત અંતરનો અવાજ શું કહે છે, જેની સામે તમારી બુદ્ધિ દલીલ કરે છે?", "11": "જો અર્થ પસંદ કરવો તમારા હાથમાં હોય, તો તમે શું પસંદ કરો છો?", "12": "તમારા હાલના સંજોગોમાંથી કયો ક્યારેક કરેલી પસંદગીમાંથી ઉગ્યો છે?", "13": "જે તમારાથી મહાન છે તેને તમે કયું નામ આપો છો, અને તે નજીક લાગે છે કે દૂર?", "14": "આજની કઈ પસંદગીએ તમને તમારા વધુ સારા સ્વભાવની નજીક કર્યા?", "15": "તમારી અહં-ઓળખ શાનું રક્ષણ કરી રહી છે, અને શું તેને હજુ પણ તેની જરૂર છે?", "16": "તમારો સંકલ્પ શું છે, અને શું તમે તેને હળવાશથી પકડી શકો છો?", "17": "પોતાને પૂર્ણ અનુભવવા દેતાં પહેલાં તમે શું સિદ્ધ થવાની રાહ જુઓ છો?", "18": "પ્રકૃતિનો કયો સાદો સ્પર્શ તમને શાંત કરે છે?", "19": "તમારા વિચારો પસાર થાય છે ત્યારે તેમને કોણ જોઈ રહ્યું છે?", "20": "તમારો કયો ભાગ પડદા પાછળ રાહ જુએ છે, અને તેને આગળ આવવા શું દેશે?", "21": "તમને ક્યાં ઓળખાવાની જરૂર લાગે છે, અને તે જરૂરની નીચે શું છે?", "22": "તમારો સૌથી આધ્યાત્મિક અનુભવ કયો છે, અને તે કેવી રીતે બન્યો?", "23": "ગુમાવવા તૈયાર હોત તો તમે શાનો વધુ આનંદ માણત?", "24": "બીજાઓમાં તમે જે પૂર્ણતા શોધો છો તે તમારી અંદર પહેલેથી ક્યાં વસે છે?", "25": "તમે વિશ્વાસથી શું સ્વીકારી લીધું છે જે જાતે ક્યારેય ચકાસ્યું નથી?", "26": "બીજાઓમાં તમે શાની પ્રશંસા કરો છો જે પહેલેથી તમારી અંદર છે?", "27": "તમારી ઝંખના ખરેખર શું તરફ હાથ લંબાવે છે?", "28": "આજે તમે કયું નાનું, સ્થિર પગલું ભરી શકો?", "29": "મૌનથી બચવાને બદલે તેમાં ડૂબો ત્યારે તમને શું મળે છે?", "30": "જ્યારે પ્રેમ બદલામાં કંઈ માગતો નથી ત્યારે શું બદલાય છે?", "31": "બહાર મળશે એવી જેની તમને આશા છે તે શું છે જે અંદર પણ મળી શકે?", "32": "તમે મોજું નહીં પણ મહાસાગર છો એવું પોતાને યાદ કરાવવાથી તમે પોતાના વિશે, તમારા જીવન અને તેની શક્યતાઓ વિશે કેવું અનુભવો છો તેના પર શું અસર પડે છે?"}, "el": {"1": "Από πού προέρχεται η αίσθηση του «εγώ» σας;", "2": "Κοιτάξτε μέσα στην αίσθηση του «εγώ». Τι βρίσκετε εκεί;", "3": "Πού νιώσατε το ιερό σε έναν συνηθισμένο τόπο;", "4": "Αν έχετε σώμα και νου, ποιος είναι αυτός που τα χρησιμοποιεί;", "5": "Μπορείτε να δεχτείτε αυτή τη στιγμή όπως είναι και να ενεργήσετε παρ' όλα αυτά με φροντίδα;", "6": "Τι παρατηρείτε όταν ξεκουράζεστε ένα λεπτό στην παρούσα στιγμή;", "7": "Τι θα άλλαζε αν συγχωρούσατε τον εαυτό σας για κάτι πολύ παλιό;", "8": "Πού στη ζωή σας κωπηλατείτε αντίθετα στο ρεύμα;", "9": "Ποιον δυσκολεύεστε περισσότερο να δείτε ως άλλη μορφή του εαυτού σας, και γιατί;", "10": "Τι λέει η ήσυχη εσωτερική σας φωνή που η λογική σας αντικρούει;", "11": "Αν το νόημα είναι δικό σας να το επιλέξετε, τι επιλέγετε;", "12": "Ποια από τις σημερινές σας συνθήκες προήλθε από μια επιλογή που κάνατε κάποτε;", "13": "Τι όνομα δίνετε σε ό,τι είναι μεγαλύτερο από εσάς, και το νιώθετε κοντά ή μακριά;", "14": "Ποια από τις σημερινές σας επιλογές σας έφερε πιο κοντά στην καλύτερη φύση σας;", "15": "Τι προστατεύει η ταυτότητα του εγώ σας, και το χρειάζεται ακόμη;", "16": "Ποια είναι η πρόθεσή σας, και μπορείτε να την κρατήσετε ελαφριά;", "17": "Τι περιμένετε να πετύχετε πριν επιτρέψετε στον εαυτό σας να νιώσει πληρότητα;", "18": "Ποια απλή επαφή με τη φύση σας ηρεμεί;", "19": "Ποιος παρατηρεί τις σκέψεις σας καθώς περνούν;", "20": "Ποιο μέρος σας περιμένει στα παρασκήνια, και τι θα του επέτρεπε να προχωρήσει μπροστά;", "21": "Πού χρειάζεστε αναγνώριση, και τι βρίσκεται κάτω από αυτή την ανάγκη;", "22": "Ποια είναι η πιο πνευματική σας εμπειρία και πώς προέκυψε;", "23": "Τι θα απολαμβάνατε περισσότερο αν ήσασταν έτοιμοι να το χάσετε;", "24": "Πού ζει ήδη μέσα σας η πληρότητα που αναζητάτε στους άλλους;", "25": "Τι έχετε δεχτεί με εμπιστοσύνη χωρίς να το επαληθεύσετε ποτέ μόνοι σας;", "26": "Τι θαυμάζετε στους άλλους που ήδη ζει μέσα σας;", "27": "Προς τι απλώνεται πραγματικά ο πόθος σας;", "28": "Ποιο μικρό, σταθερό βήμα μπορείτε να κάνετε σήμερα;", "29": "Τι βρίσκετε όταν βυθίζεστε στην ησυχία αντί να την αποφεύγετε;", "30": "Τι αλλάζει όταν η αγάπη δεν ζητά τίποτα σε αντάλλαγμα;", "31": "Τι ελπίζετε να βρείτε έξω που θα μπορούσατε να βρείτε μέσα;", "32": "Πώς επηρεάζει το να υπενθυμίζετε στον εαυτό σας ότι είστε ο ωκεανός και όχι το κύμα το πώς νιώθετε για τον εαυτό σας, τη ζωή σας και τις δυνατότητές της;"}, "ur": {"1": "آپ کے «میں» کا احساس کہاں سے آتا ہے؟", "2": "«میں» کے احساس کے اندر جھانکیں۔ وہاں آپ کو کیا ملتا ہے؟", "3": "عام سی جگہ میں آپ نے تقدس کہاں محسوس کیا؟", "4": "اگر آپ کے پاس جسم اور ذہن ہے تو انہیں استعمال کرنے والا کون ہے؟", "5": "کیا آپ اس لمحے کو جیسا ہے ویسا قبول کر کے بھی احتیاط سے عمل کر سکتے ہیں؟", "6": "ایک منٹ موجودہ لمحے میں سکون لینے پر آپ کیا محسوس کرتے ہیں؟", "7": "اگر آپ خود کو کسی بہت پرانی بات پر معاف کر دیں تو کیا بدل جائے گا؟", "8": "آپ کی زندگی میں کہاں آپ بہاؤ کے خلاف چپو چلا رہے ہیں؟", "9": "کسے اپنی ہی ایک اور صورت کے طور پر دیکھنا سب سے مشکل ہے، اور کیوں؟", "10": "آپ کی خاموش اندرونی آواز کیا کہتی ہے جس کے خلاف آپ کی عقل دلیل دیتی ہے؟", "11": "اگر معنی چننا آپ کے اختیار میں ہے تو آپ کیا چنتے ہیں؟", "12": "آپ کے موجودہ حالات میں سے کون سا کبھی کیے گئے انتخاب سے پیدا ہوا؟", "13": "جو آپ سے بڑا ہے اسے آپ کیا نام دیتے ہیں، اور وہ قریب لگتا ہے یا دور؟", "14": "آج کے کس انتخاب نے آپ کو اپنی بہتر فطرت کے قریب کیا؟", "15": "آپ کی انا کی شناخت کس چیز کی حفاظت کر رہی ہے، اور کیا اسے اب بھی اس کی ضرورت ہے؟", "16": "آپ کا ارادہ کیا ہے، اور کیا آپ اسے ہلکے ہاتھ سے تھام سکتے ہیں؟", "17": "خود کو مکمل محسوس کرنے کی اجازت دینے سے پہلے آپ کس چیز کے حاصل ہونے کے منتظر ہیں؟", "18": "فطرت کا کون سا سادہ لمس آپ کو سکون دیتا ہے؟", "19": "جب آپ کے خیالات گزرتے ہیں تو انہیں کون دیکھ رہا ہے؟", "20": "آپ کا کون سا حصہ پردے کے پیچھے منتظر ہے، اور کیا چیز اسے آگے آنے دے گی؟", "21": "آپ کو کہاں پہچانے جانے کی ضرورت محسوس ہوتی ہے، اور اس ضرورت کے نیچے کیا ہے؟", "22": "آپ کا سب سے روحانی تجربہ کیا ہے، اور وہ کیسے وقوع پذیر ہوا؟", "23": "اگر آپ کھونے کو تیار ہوتے تو کس چیز سے زیادہ لطف اٹھاتے؟", "24": "جو کاملیت آپ دوسروں میں تلاش کرتے ہیں وہ آپ کے اندر پہلے سے کہاں بستی ہے؟", "25": "آپ نے بھروسے پر کیا مان لیا ہے جسے خود کبھی نہیں پرکھا؟", "26": "آپ دوسروں میں کس چیز کی تعریف کرتے ہیں جو پہلے سے آپ کے اندر ہے؟", "27": "آپ کی تڑپ حقیقت میں کس کی طرف ہاتھ بڑھا رہی ہے؟", "28": "آج آپ کون سا چھوٹا، مستقل قدم اٹھا سکتے ہیں؟", "29": "جب آپ سکوت سے بچنے کے بجائے اس میں ڈوبتے ہیں تو کیا پاتے ہیں؟", "30": "جب محبت بدلے میں کچھ نہیں مانگتی تو کیا بدلتا ہے؟", "31": "آپ باہر جو پانے کی امید رکھتے ہیں وہ کیا ہے جو اندر مل سکتا ہے؟", "32": "خود کو یاد دلانا کہ آپ لہر نہیں بلکہ سمندر ہیں، اپنے بارے میں، اپنی زندگی اور اس کے امکانات کے بارے میں آپ کے احساس پر کیسے اثر ڈالتا ہے؟"}, "fa": {"1": "احساس «من» در شما از کجا می‌آید؟", "2": "به درون احساس «من» نگاه کنید. آنجا چه می‌یابید؟", "3": "کجا در مکانی عادی احساس تقدس کرده‌اید؟", "4": "اگر تن و ذهنی دارید، چه کسی از آن‌ها استفاده می‌کند؟", "5": "آیا می‌توانید این لحظه را همان‌گونه که هست بپذیرید و باز هم با مراقبت عمل کنید؟", "6": "وقتی یک دقیقه در لحظهٔ حال آرام می‌گیرید چه متوجه می‌شوید؟", "7": "اگر خودتان را برای چیزی از گذشتهٔ دور ببخشید چه تغییر می‌کند؟", "8": "در کجای زندگی‌تان خلاف جریان پارو می‌زنید؟", "9": "دیدن چه کسی به‌عنوان صورتی دیگر از خودتان از همه سخت‌تر است و چرا؟", "10": "صدای آرام درونتان چه می‌گوید که خردتان با آن مخالفت می‌کند؟", "11": "اگر معنا را شما انتخاب می‌کنید، چه انتخاب می‌کنید؟", "12": "کدام‌یک از شرایط کنونی‌تان از انتخابی که زمانی کرده‌اید برآمده است؟", "13": "به آنچه بزرگ‌تر از شماست چه نامی می‌دهید و آیا نزدیک احساس می‌شود یا دور؟", "14": "کدام انتخاب امروزتان شما را به سرشت بهترتان نزدیک‌تر کرد؟", "15": "هویت منیِ شما از چه محافظت می‌کند و آیا هنوز به این کار نیاز دارد؟", "16": "نیتتان چیست و آیا می‌توانید آن را سبک نگه دارید؟", "17": "پیش از آنکه به خود اجازه دهید کامل بودن را حس کنید، منتظر رسیدن به چه هستید؟", "18": "کدام لمس ساده از طبیعت شما را آرام می‌کند؟", "19": "چه کسی افکارتان را هنگام گذر تماشا می‌کند؟", "20": "کدام بخش شما پشت پرده منتظر است و چه چیزی به او اجازهٔ پیش آمدن می‌دهد؟", "21": "کجا نیاز دارید شناخته شوید و زیر این نیاز چه نهفته است؟", "22": "معنوی‌ترین تجربهٔ شما چیست و چگونه رخ داد؟", "23": "اگر آمادهٔ از دست دادن بودید، از چه بیشتر لذت می‌بردید؟", "24": "کمالی که در دیگران می‌جویید کجا در خود شما از پیش زنده است؟", "25": "چه چیزی را از روی اعتماد پذیرفته‌اید که هرگز خودتان راستی‌آزمایی نکرده‌اید؟", "26": "در دیگران چه چیزی را می‌ستایید که از پیش در شما زنده است؟", "27": "اشتیاق شما واقعاً به سوی چه دست دراز می‌کند؟", "28": "امروز چه گام کوچک و پایداری می‌توانید بردارید؟", "29": "وقتی به‌جای گریز، در سکون فرو می‌روید چه می‌یابید؟", "30": "وقتی عشق در برابر چیزی نمی‌طلبد چه تغییر می‌کند؟", "31": "آنچه امید دارید بیرون بیابید و می‌توان درون یافت چیست؟", "32": "یادآوری به خود که شما اقیانوس هستید و نه موج، چگونه بر احساس شما نسبت به خودتان، زندگی‌تان و امکانات آن اثر می‌گذارد؟"}, "ta": {"1": "உங்கள் “நான்” என்ற உணர்வு எங்கிருந்து வருகிறது?", "2": "“நான்” என்ற உணர்வின் உள்ளே பாருங்கள். அங்கே என்ன காண்கிறீர்கள்?", "3": "சாதாரண இடத்தில் புனிதத்தை எங்கே உணர்ந்தீர்கள்?", "4": "உங்களுக்கு உடலும் மனமும் இருந்தால், அவற்றைப் பயன்படுத்துபவர் யார்?", "5": "இந்த நொடியை இருப்பது போலவே ஏற்றுக்கொண்டும் அக்கறையுடன் செயல்பட முடியுமா?", "6": "ஒரு நிமிடம் நிகழ்காலத்தில் இளைப்பாறும்போது என்ன கவனிக்கிறீர்கள்?", "7": "நீண்ட காலத்துக்கு முந்தைய ஒன்றுக்காக உங்களை மன்னித்தால் என்ன மாறும்?", "8": "உங்கள் வாழ்வில் எங்கே நீங்கள் நீரோட்டத்துக்கு எதிராகத் துடுப்புப் போடுகிறீர்கள்?", "9": "உங்களின் மற்றொரு வடிவமாகக் காண யாரை மிகவும் கடினமாக உணர்கிறீர்கள், ஏன்?", "10": "உங்கள் அமைதியான உள்குரல் எதைச் சொல்கிறது, உங்கள் தர்க்கம் எதை எதிர்க்கிறது?", "11": "பொருளை நீங்களே தேர்ந்தெடுக்க முடியுமெனில், எதைத் தேர்ந்தெடுக்கிறீர்கள்?", "12": "உங்கள் தற்போதைய சூழல்களில் எது நீங்கள் ஒருமுறை செய்த தேர்வில் இருந்து வளர்ந்தது?", "13": "உங்களை விடப் பெரியதற்கு என்ன பெயர் கொடுக்கிறீர்கள், அது அருகில் உணரப்படுகிறதா தொலைவிலா?", "14": "இன்றைய தேர்வுகளில் எது உங்களை உங்கள் சிறந்த இயல்புக்கு அருகில் கொண்டு சென்றது?", "15": "உங்கள் அகங்கார அடையாளம் எதைக் காக்கிறது, அது இன்னும் தேவையா?", "16": "உங்கள் நோக்கம் என்ன, அதை இலகுவாகப் பிடித்துக்கொள்ள முடியுமா?", "17": "நிறைவாக உணர உங்களை அனுமதிக்கும் முன் எதைச் சாதிக்கக் காத்திருக்கிறீர்கள்?", "18": "இயற்கையின் எந்த எளிய தொடுதல் உங்களை அமைதிப்படுத்துகிறது?", "19": "உங்கள் எண்ணங்கள் கடந்து செல்லும்போது அவற்றைப் பார்ப்பவர் யார்?", "20": "உங்களின் எந்தப் பகுதி மறைவில் காத்திருக்கிறது, அது முன்வர எது உதவும்?", "21": "நீங்கள் எங்கே அங்கீகாரம் வேண்டுகிறீர்கள், அந்தத் தேவையின் அடியில் என்ன இருக்கிறது?", "22": "உங்கள் மிக ஆன்மிகமான அனுபவம் எது, அது எப்படி நிகழ்ந்தது?", "23": "இழக்கத் தயாராக இருந்தால் எதை அதிகம் அனுபவிப்பீர்கள்?", "24": "பிறரிடம் நீங்கள் தேடும் நிறைவு உங்களுக்குள் ஏற்கெனவே எங்கே வாழ்கிறது?", "25": "நம்பிக்கையில் ஏற்றுக்கொண்டு நீங்களே சரிபார்க்காதது எது?", "26": "பிறரிடம் நீங்கள் போற்றும் எது ஏற்கெனவே உங்களுக்குள் இருக்கிறது?", "27": "உங்கள் ஏக்கம் உண்மையில் எதை நோக்கி நீள்கிறது?", "28": "இன்று நீங்கள் எடுக்கக்கூடிய சிறிய, நிலையான அடி எது?", "29": "மௌனத்தைத் தவிர்க்காமல் அதில் ஆழும்போது என்ன காண்கிறீர்கள்?", "30": "அன்பு பதிலுக்கு எதுவும் கேட்காதபோது என்ன மாறுகிறது?", "31": "வெளியே கண்டடைய விரும்புவதில் எது உள்ளேயும் கிடைக்கக்கூடியது?", "32": "நீங்கள் அலை அல்ல, கடல் என்று உங்களுக்கே நினைவூட்டுவது, உங்களைப் பற்றியும் உங்கள் வாழ்க்கை மற்றும் அதன் சாத்தியங்களைப் பற்றியும் நீங்கள் உணர்வதை எப்படி பாதிக்கிறது?"}, "te": {"1": "మీ “నేను” అనే భావన ఎక్కడి నుండి వస్తుంది?", "2": "“నేను” అనే భావన లోపలికి చూడండి. అక్కడ మీకు ఏమి కనిపిస్తుంది?", "3": "సాధారణ చోట పవిత్రతను మీరు ఎక్కడ అనుభవించారు?", "4": "మీకు శరీరం, మనసు ఉంటే, వాటిని వాడేది ఎవరు?", "5": "ఈ క్షణాన్ని ఉన్నది ఉన్నట్లు అంగీకరిస్తూనే శ్రద్ధగా వ్యవహరించగలరా?", "6": "ఒక నిమిషం వర్తమానంలో విశ్రమించినప్పుడు మీరు ఏమి గమనిస్తారు?", "7": "చాలా పాత విషయానికి మిమ్మల్ని మీరు క్షమిస్తే ఏమి మారుతుంది?", "8": "మీ జీవితంలో ఎక్కడ మీరు ప్రవాహానికి ఎదురుగా తెడ్డు వేస్తున్నారు?", "9": "మీ మరో రూపంగా చూడటం ఎవరిని కష్టం, ఎందుకు?", "10": "మీ నిశ్శబ్ద అంతర్వాణి ఏమి చెబుతుంది, మీ తర్కం దేన్ని ఎదిరిస్తుంది?", "11": "అర్థాన్ని ఎంచుకోవడం మీ చేతిలో ఉంటే, మీరు ఏమి ఎంచుకుంటారు?", "12": "మీ ప్రస్తుత పరిస్థితుల్లో ఏది మీరు ఒకప్పుడు చేసిన ఎంపిక నుండి పెరిగింది?", "13": "మీకంటే గొప్పదానికి మీరు ఏ పేరు ఇస్తారు, అది దగ్గరగా అనిపిస్తుందా దూరంగానా?", "14": "ఈరోజు మీ ఎంపికల్లో ఏది మిమ్మల్ని మీ మంచి స్వభావానికి దగ్గర చేసింది?", "15": "మీ అహం-గుర్తింపు దేన్ని కాపాడుతోంది, దానికి ఇంకా అది అవసరమా?", "16": "మీ సంకల్పం ఏమిటి, దాన్ని తేలికగా పట్టుకోగలరా?", "17": "పరిపూర్ణంగా అనుభూతి చెందడానికి మిమ్మల్ని అనుమతించే ముందు మీరు ఏది సాధించాలని ఎదురుచూస్తున్నారు?", "18": "ప్రకృతి యొక్క ఏ సరళమైన స్పర్శ మిమ్మల్ని ప్రశాంతపరుస్తుంది?", "19": "మీ ఆలోచనలు దాటిపోతున్నప్పుడు వాటిని చూసేది ఎవరు?", "20": "మీలో ఏ భాగం తెర వెనుక ఎదురుచూస్తోంది, అది ముందుకు రావడానికి ఏది సహాయపడుతుంది?", "21": "మీకు ఎక్కడ గుర్తింపు అవసరం, ఆ అవసరం కింద ఏముంది?", "22": "మీ అత్యంత ఆధ్యాత్మిక అనుభవం ఏది, అది ఎలా జరిగింది?", "23": "కోల్పోవడానికి సిద్ధంగా ఉంటే దేన్ని ఎక్కువ ఆస్వాదిస్తారు?", "24": "ఇతరుల్లో మీరు వెతికే సంపూర్ణత మీలో ఇప్పటికే ఎక్కడ ఉంది?", "25": "నమ్మకంతో అంగీకరించి మీరే ఎప్పుడూ పరిశీలించనిది ఏమిటి?", "26": "ఇతరుల్లో మీరు మెచ్చేది ఏది ఇప్పటికే మీలో ఉంది?", "27": "మీ ఆరాటం నిజంగా దేనివైపు చేయి చాస్తోంది?", "28": "ఈరోజు మీరు వేయగల చిన్న, స్థిరమైన అడుగు ఏమిటి?", "29": "నిశ్శబ్దాన్ని తప్పించుకోకుండా దానిలో మునిగినప్పుడు మీరు ఏమి కనుగొంటారు?", "30": "ప్రేమ బదులుగా ఏమీ కోరనప్పుడు ఏమి మారుతుంది?", "31": "బయట దొరుకుతుందని ఆశించేది ఏది, అది లోపల కూడా దొరకవచ్చు?", "32": "మీరు అల కాదు, సముద్రం అని మీకు మీరే గుర్తు చేసుకోవడం, మీ గురించి, మీ జీవితం మరియు దాని అవకాశాల గురించి మీ భావనను ఎలా ప్రభావితం చేస్తుంది?"}, "bn": {"1": "আপনার “আমি”-বোধ কোথা থেকে আসে?", "2": "“আমি”-বোধের ভেতরে তাকান। সেখানে কী পান?", "3": "সাধারণ জায়গায় আপনি পবিত্রতা কোথায় অনুভব করেছেন?", "4": "আপনার যদি শরীর আর মন থাকে, তবে সেগুলো ব্যবহার করছে কে?", "5": "এই মুহূর্তকে যেমন আছে তেমন মেনে নিয়েও কি যত্নের সঙ্গে কাজ করতে পারেন?", "6": "এক মিনিট বর্তমান মুহূর্তে বিশ্রাম নিলে কী লক্ষ করেন?", "7": "বহু আগের কোনো কিছুর জন্য নিজেকে ক্ষমা করলে কী বদলাবে?", "8": "আপনার জীবনের কোথায় আপনি স্রোতের বিপরীতে দাঁড় টানছেন?", "9": "নিজেরই অন্য রূপ হিসেবে কাকে দেখা সবচেয়ে কঠিন, এবং কেন?", "10": "আপনার শান্ত অন্তরের কণ্ঠ কী বলে, যার বিরুদ্ধে আপনার যুক্তি তর্ক করে?", "11": "অর্থ বেছে নেওয়া যদি আপনার হাতে থাকে, তবে কী বেছে নেবেন?", "12": "আপনার বর্তমান পরিস্থিতির কোনটি একসময়ের নেওয়া কোনো পছন্দ থেকে জন্মেছে?", "13": "যিনি আপনার চেয়ে মহৎ, তাঁকে কী নাম দেন, আর তা কাছে লাগে না দূরে?", "14": "আজকের কোন পছন্দ আপনাকে আপনার উত্তম স্বভাবের কাছে নিয়ে গেছে?", "15": "আপনার অহং-পরিচয় কী রক্ষা করছে, আর তার কি এখনও তা দরকার?", "16": "আপনার সংকল্প কী, আর তা কি হালকাভাবে ধরে রাখতে পারেন?", "17": "নিজেকে পূর্ণ অনুভব করতে দেওয়ার আগে আপনি কী অর্জনের অপেক্ষায় আছেন?", "18": "প্রকৃতির কোন সহজ স্পর্শ আপনাকে শান্ত করে?", "19": "আপনার চিন্তাগুলো যখন বয়ে যায়, তখন কে সেগুলো দেখে?", "20": "আপনার কোন অংশ নেপথ্যে অপেক্ষা করছে, আর কী তাকে সামনে আসতে দেবে?", "21": "আপনি কোথায় স্বীকৃতি চান, আর সেই চাওয়ার নিচে কী আছে?", "22": "আপনার সবচেয়ে আধ্যাত্মিক অভিজ্ঞতা কী, এবং সেটি কীভাবে ঘটেছিল?", "23": "হারাতে প্রস্তুত থাকলে কীসে আপনি আরও আনন্দ পেতেন?", "24": "অন্যদের মধ্যে যে পূর্ণতা খোঁজেন, তা আপনার ভেতরে আগে থেকেই কোথায় আছে?", "25": "বিশ্বাসে কী মেনে নিয়েছেন যা নিজে কখনও যাচাই করেননি?", "26": "অন্যদের মধ্যে আপনি কী প্রশংসা করেন যা আগে থেকেই আপনার মধ্যে আছে?", "27": "আপনার আকুলতা আসলে কীসের দিকে হাত বাড়াচ্ছে?", "28": "আজ আপনি কোন ছোট, স্থির পদক্ষেপ নিতে পারেন?", "29": "নীরবতা এড়িয়ে না গিয়ে তাতে ডুবে গেলে কী পান?", "30": "ভালোবাসা প্রতিদানে কিছু না চাইলে কী বদলে যায়?", "31": "বাইরে যা পাওয়ার আশা করেন, তার কোনটি ভেতরেও পাওয়া যেতে পারে?", "32": "নিজেকে মনে করিয়ে দেওয়া যে আপনি ঢেউ নন, সমুদ্র—এটি নিজের প্রতি, আপনার জীবন ও তার সম্ভাবনার প্রতি আপনার অনুভূতিকে কীভাবে প্রভাবিত করে?"}, "ml": {"1": "നിങ്ങളുടെ “ഞാൻ” എന്ന ബോധം എവിടെ നിന്നാണ് വരുന്നത്?", "2": "“ഞാൻ” എന്ന ബോധത്തിനുള്ളിലേക്ക് നോക്കൂ. അവിടെ നിങ്ങൾ എന്താണ് കാണുന്നത്?", "3": "സാധാരണ സ്ഥലത്ത് വിശുദ്ധി നിങ്ങൾ എവിടെയാണ് അനുഭവിച്ചത്?", "4": "നിങ്ങൾക്ക് ശരീരവും മനസ്സും ഉണ്ടെങ്കിൽ, അവ ഉപയോഗിക്കുന്നത് ആരാണ്?", "5": "ഈ നിമിഷത്തെ ഉള്ളതുപോലെ സ്വീകരിച്ചുകൊണ്ടും കരുതലോടെ പ്രവർത്തിക്കാമോ?", "6": "ഒരു മിനിറ്റ് വർത്തമാനത്തിൽ വിശ്രമിക്കുമ്പോൾ നിങ്ങൾ എന്താണ് ശ്രദ്ധിക്കുന്നത്?", "7": "വളരെ പഴയ ഒന്നിന് സ്വയം പൊറുത്താൽ എന്ത് മാറും?", "8": "നിങ്ങളുടെ ജീവിതത്തിൽ എവിടെയാണ് ഒഴുക്കിനെതിരെ തുഴയുന്നത്?", "9": "സ്വന്തം മറ്റൊരു രൂപമായി കാണാൻ ഏറ്റവും പ്രയാസം ആരെ, എന്തുകൊണ്ട്?", "10": "നിങ്ങളുടെ ശാന്തമായ ഉൾസ്വരം എന്താണ് പറയുന്നത്, നിങ്ങളുടെ യുക്തി എന്തിനെ എതിർക്കുന്നു?", "11": "അർത്ഥം തിരഞ്ഞെടുക്കാൻ നിങ്ങൾക്ക് കഴിയുമെങ്കിൽ, നിങ്ങൾ എന്ത് തിരഞ്ഞെടുക്കും?", "12": "നിങ്ങളുടെ ഇപ്പോഴത്തെ സാഹചര്യങ്ങളിൽ ഏതാണ് ഒരിക്കൽ നിങ്ങൾ എടുത്ത തിരഞ്ഞെടുപ്പിൽ നിന്ന് വളർന്നത്?", "13": "നിങ്ങളെക്കാൾ മഹത്തായതിന് നിങ്ങൾ എന്ത് പേര് നൽകുന്നു, അത് അടുത്താണോ അകലെയാണോ തോന്നുന്നത്?", "14": "ഇന്നത്തെ ഏത് തിരഞ്ഞെടുപ്പാണ് നിങ്ങളെ നിങ്ങളുടെ നല്ല സ്വഭാവത്തോട് അടുപ്പിച്ചത്?", "15": "നിങ്ങളുടെ അഹം-സ്വത്വം എന്തിനെ സംരക്ഷിക്കുന്നു, അതിന് ഇനിയും അത് വേണോ?", "16": "നിങ്ങളുടെ ഉദ്ദേശ്യം എന്താണ്, അത് ലഘുവായി പിടിക്കാൻ കഴിയുമോ?", "17": "പൂർണ്ണത അനുഭവിക്കാൻ അനുവദിക്കുംമുമ്പ് നിങ്ങൾ എന്ത് നേടാൻ കാത്തിരിക്കുന്നു?", "18": "പ്രകൃതിയുടെ ഏത് ലളിതമായ സ്പർശമാണ് നിങ്ങളെ ശാന്തമാക്കുന്നത്?", "19": "നിങ്ങളുടെ ചിന്തകൾ കടന്നുപോകുമ്പോൾ അവയെ നോക്കുന്നത് ആരാണ്?", "20": "നിങ്ങളുടെ ഏത് ഭാഗം അണിയറയിൽ കാത്തിരിക്കുന്നു, അത് മുന്നോട്ട് വരാൻ എന്ത് സഹായിക്കും?", "21": "നിങ്ങൾക്ക് എവിടെയാണ് അംഗീകാരം വേണ്ടത്, ആ ആവശ്യത്തിന് താഴെ എന്താണുള്ളത്?", "22": "നിങ്ങളുടെ ഏറ്റവും ആത്മീയമായ അനുഭവം എന്താണ്, അത് എങ്ങനെ ഉണ്ടായി?", "23": "നഷ്ടപ്പെടാൻ തയ്യാറായിരുന്നെങ്കിൽ നിങ്ങൾ എന്തിനെ കൂടുതൽ ആസ്വദിക്കുമായിരുന്നു?", "24": "മറ്റുള്ളവരിൽ നിങ്ങൾ തേടുന്ന പൂർണ്ണത നിങ്ങളിൽ ഇതിനകം എവിടെയാണ് വസിക്കുന്നത്?", "25": "വിശ്വാസത്തിൽ സ്വീകരിച്ചതും നിങ്ങൾ ഒരിക്കലും സ്വയം പരിശോധിക്കാത്തതും എന്താണ്?", "26": "മറ്റുള്ളവരിൽ നിങ്ങൾ ആരാധിക്കുന്നതും ഇതിനകം നിങ്ങളിൽ ഉള്ളതും എന്താണ്?", "27": "നിങ്ങളുടെ ആഗ്രഹം യഥാർത്ഥത്തിൽ എന്തിലേക്കാണ് കൈനീട്ടുന്നത്?", "28": "ഇന്ന് നിങ്ങൾക്ക് എടുക്കാവുന്ന ചെറുതും സ്ഥിരവുമായ ചുവട് എന്താണ്?", "29": "നിശ്ശബ്ദതയെ ഒഴിവാക്കാതെ അതിൽ മുങ്ങുമ്പോൾ നിങ്ങൾ എന്ത് കണ്ടെത്തുന്നു?", "30": "സ്നേഹം പകരം ഒന്നും ചോദിക്കാത്തപ്പോൾ എന്ത് മാറുന്നു?", "31": "പുറത്ത് കണ്ടെത്താൻ പ്രതീക്ഷിക്കുന്നതിൽ ഏതാണ് ഉള്ളിലും കണ്ടെത്താനാവുക?", "32": "നിങ്ങൾ തിരമാലയല്ല, സമുദ്രമാണെന്ന് സ്വയം ഓർമ്മിപ്പിക്കുന്നത് നിങ്ങളെക്കുറിച്ചും നിങ്ങളുടെ ജീവിതത്തെക്കുറിച്ചും അതിന്റെ സാധ്യതകളെക്കുറിച്ചുമുള്ള നിങ്ങളുടെ അനുഭവത്തെ എങ്ങനെ സ്വാധീനിക്കുന്നു?"}, "pa": {"1": "ਤੁਹਾਡੇ \"ਮੈਂ\" ਦਾ ਅਹਿਸਾਸ ਕਿੱਥੋਂ ਆਉਂਦਾ ਹੈ?", "2": "\"ਮੈਂ\" ਦੇ ਅਹਿਸਾਸ ਦੇ ਅੰਦਰ ਝਾਤੀ ਮਾਰੋ। ਉੱਥੇ ਤੁਹਾਨੂੰ ਕੀ ਮਿਲਦਾ ਹੈ?", "3": "ਆਮ ਜਗ੍ਹਾ ਵਿੱਚ ਤੁਸੀਂ ਪਵਿੱਤਰਤਾ ਕਿੱਥੇ ਮਹਿਸੂਸ ਕੀਤੀ?", "4": "ਜੇ ਤੁਹਾਡੇ ਕੋਲ ਸਰੀਰ ਅਤੇ ਮਨ ਹੈ, ਤਾਂ ਉਨ੍ਹਾਂ ਨੂੰ ਵਰਤਣ ਵਾਲਾ ਕੌਣ ਹੈ?", "5": "ਕੀ ਤੁਸੀਂ ਇਸ ਪਲ ਨੂੰ ਜਿਵੇਂ ਹੈ ਤਿਵੇਂ ਸਵੀਕਾਰ ਕਰਕੇ ਵੀ ਸਾਵਧਾਨੀ ਨਾਲ ਕਰਮ ਕਰ ਸਕਦੇ ਹੋ?", "6": "ਇੱਕ ਮਿੰਟ ਵਰਤਮਾਨ ਪਲ ਵਿੱਚ ਠਹਿਰਨ ਨਾਲ ਤੁਹਾਨੂੰ ਕੀ ਪਤਾ ਲੱਗਦਾ ਹੈ?", "7": "ਜੇ ਤੁਸੀਂ ਬਹੁਤ ਪੁਰਾਣੀ ਕਿਸੇ ਗੱਲ ਲਈ ਆਪਣੇ ਆਪ ਨੂੰ ਮਾਫ਼ ਕਰ ਦਿਓ ਤਾਂ ਕੀ ਬਦਲੇਗਾ?", "8": "ਤੁਹਾਡੀ ਜ਼ਿੰਦਗੀ ਵਿੱਚ ਕਿੱਥੇ ਤੁਸੀਂ ਵਹਾਅ ਦੇ ਉਲਟ ਚੱਪੂ ਚਲਾ ਰਹੇ ਹੋ?", "9": "ਆਪਣੇ ਹੀ ਦੂਜੇ ਰੂਪ ਵਜੋਂ ਕਿਸਨੂੰ ਵੇਖਣਾ ਸਭ ਤੋਂ ਔਖਾ ਹੈ, ਅਤੇ ਕਿਉਂ?", "10": "ਤੁਹਾਡੀ ਸ਼ਾਂਤ ਅੰਦਰਲੀ ਆਵਾਜ਼ ਕੀ ਕਹਿੰਦੀ ਹੈ ਜਿਸਦੇ ਵਿਰੁੱਧ ਤੁਹਾਡੀ ਬੁੱਧੀ ਦਲੀਲ ਦਿੰਦੀ ਹੈ?", "11": "ਜੇ ਅਰਥ ਚੁਣਨਾ ਤੁਹਾਡੇ ਹੱਥ ਵਿੱਚ ਹੈ, ਤਾਂ ਤੁਸੀਂ ਕੀ ਚੁਣਦੇ ਹੋ?", "12": "ਤੁਹਾਡੇ ਮੌਜੂਦਾ ਹਾਲਾਤ ਵਿੱਚੋਂ ਕਿਹੜਾ ਕਦੇ ਕੀਤੀ ਚੋਣ ਤੋਂ ਉੱਗਿਆ ਹੈ?", "13": "ਜੋ ਤੁਹਾਡੇ ਤੋਂ ਮਹਾਨ ਹੈ ਉਸਨੂੰ ਤੁਸੀਂ ਕੀ ਨਾਮ ਦਿੰਦੇ ਹੋ, ਅਤੇ ਉਹ ਨੇੜੇ ਲੱਗਦਾ ਹੈ ਜਾਂ ਦੂਰ?", "14": "ਅੱਜ ਦੀ ਕਿਹੜੀ ਚੋਣ ਨੇ ਤੁਹਾਨੂੰ ਤੁਹਾਡੇ ਬਿਹਤਰ ਸੁਭਾਅ ਦੇ ਨੇੜੇ ਕੀਤਾ?", "15": "ਤੁਹਾਡੀ ਹਉਮੈ-ਪਛਾਣ ਕਿਸ ਦੀ ਰਾਖੀ ਕਰ ਰਹੀ ਹੈ, ਅਤੇ ਕੀ ਉਸਨੂੰ ਅਜੇ ਵੀ ਇਸ ਦੀ ਲੋੜ ਹੈ?", "16": "ਤੁਹਾਡਾ ਸੰਕਲਪ ਕੀ ਹੈ, ਅਤੇ ਕੀ ਤੁਸੀਂ ਉਸਨੂੰ ਹਲਕੇ ਹੱਥ ਨਾਲ ਫੜ ਸਕਦੇ ਹੋ?", "17": "ਆਪਣੇ ਆਪ ਨੂੰ ਪੂਰਾ ਮਹਿਸੂਸ ਕਰਨ ਦੇਣ ਤੋਂ ਪਹਿਲਾਂ ਤੁਸੀਂ ਕਿਸ ਪ੍ਰਾਪਤੀ ਦੀ ਉਡੀਕ ਕਰ ਰਹੇ ਹੋ?", "18": "ਕੁਦਰਤ ਦਾ ਕਿਹੜਾ ਸਾਦਾ ਛੋਹ ਤੁਹਾਨੂੰ ਸ਼ਾਂਤ ਕਰਦਾ ਹੈ?", "19": "ਜਦੋਂ ਤੁਹਾਡੇ ਵਿਚਾਰ ਲੰਘਦੇ ਹਨ ਤਾਂ ਉਨ੍ਹਾਂ ਨੂੰ ਕੌਣ ਵੇਖ ਰਿਹਾ ਹੈ?", "20": "ਤੁਹਾਡਾ ਕਿਹੜਾ ਹਿੱਸਾ ਪਰਦੇ ਪਿੱਛੇ ਉਡੀਕ ਕਰ ਰਿਹਾ ਹੈ, ਅਤੇ ਉਸਨੂੰ ਅੱਗੇ ਆਉਣ ਲਈ ਕੀ ਮਦਦ ਕਰੇਗਾ?", "21": "ਤੁਹਾਨੂੰ ਕਿੱਥੇ ਪਛਾਣੇ ਜਾਣ ਦੀ ਲੋੜ ਮਹਿਸੂਸ ਹੁੰਦੀ ਹੈ, ਅਤੇ ਉਸ ਲੋੜ ਹੇਠਾਂ ਕੀ ਹੈ?", "22": "ਤੁਹਾਡਾ ਸਭ ਤੋਂ ਅਧਿਆਤਮਿਕ ਅਨੁਭਵ ਕਿਹੜਾ ਹੈ, ਅਤੇ ਉਹ ਕਿਵੇਂ ਵਾਪਰਿਆ?", "23": "ਜੇ ਤੁਸੀਂ ਗੁਆਉਣ ਲਈ ਤਿਆਰ ਹੁੰਦੇ ਤਾਂ ਕਿਸ ਦਾ ਹੋਰ ਆਨੰਦ ਲੈਂਦੇ?", "24": "ਜੋ ਸੰਪੂਰਨਤਾ ਤੁਸੀਂ ਦੂਜਿਆਂ ਵਿੱਚ ਲੱਭਦੇ ਹੋ ਉਹ ਤੁਹਾਡੇ ਅੰਦਰ ਪਹਿਲਾਂ ਹੀ ਕਿੱਥੇ ਵੱਸਦੀ ਹੈ?", "25": "ਤੁਸੀਂ ਭਰੋਸੇ ਨਾਲ ਕੀ ਮੰਨ ਲਿਆ ਹੈ ਜਿਸਨੂੰ ਕਦੇ ਆਪ ਪਰਖਿਆ ਨਹੀਂ?", "26": "ਦੂਜਿਆਂ ਵਿੱਚ ਤੁਸੀਂ ਕਿਸ ਦੀ ਸ਼ਲਾਘਾ ਕਰਦੇ ਹੋ ਜੋ ਪਹਿਲਾਂ ਹੀ ਤੁਹਾਡੇ ਅੰਦਰ ਹੈ?", "27": "ਤੁਹਾਡੀ ਤਾਂਘ ਅਸਲ ਵਿੱਚ ਕਿਸ ਵੱਲ ਹੱਥ ਵਧਾ ਰਹੀ ਹੈ?", "28": "ਅੱਜ ਤੁਸੀਂ ਕਿਹੜਾ ਛੋਟਾ, ਪੱਕਾ ਕਦਮ ਚੁੱਕ ਸਕਦੇ ਹੋ?", "29": "ਚੁੱਪ ਤੋਂ ਬਚਣ ਦੀ ਬਜਾਏ ਉਸ ਵਿੱਚ ਡੁੱਬਣ 'ਤੇ ਤੁਹਾਨੂੰ ਕੀ ਮਿਲਦਾ ਹੈ?", "30": "ਜਦੋਂ ਪਿਆਰ ਬਦਲੇ ਵਿੱਚ ਕੁਝ ਨਹੀਂ ਮੰਗਦਾ ਤਾਂ ਕੀ ਬਦਲਦਾ ਹੈ?", "31": "ਬਾਹਰ ਜੋ ਲੱਭਣ ਦੀ ਤੁਸੀਂ ਆਸ ਰੱਖਦੇ ਹੋ, ਉਹ ਕੀ ਹੈ ਜੋ ਅੰਦਰ ਵੀ ਮਿਲ ਸਕਦਾ ਹੈ?", "32": "ਆਪਣੇ ਆਪ ਨੂੰ ਯਾਦ ਕਰਾਉਣਾ ਕਿ ਤੁਸੀਂ ਲਹਿਰ ਨਹੀਂ ਸਗੋਂ ਸਮੁੰਦਰ ਹੋ, ਆਪਣੇ ਬਾਰੇ, ਆਪਣੀ ਜ਼ਿੰਦਗੀ ਅਤੇ ਉਸ ਦੀਆਂ ਸੰਭਾਵਨਾਵਾਂ ਬਾਰੇ ਤੁਹਾਡੇ ਮਹਿਸੂਸ ਕਰਨ ਨੂੰ ਕਿਵੇਂ ਪ੍ਰਭਾਵਿਤ ਕਰਦਾ ਹੈ?"}, "ne": {"1": "तपाईंको “म” भन्ने अनुभूति कहाँबाट आउँछ?", "2": "“म” भन्ने अनुभूतिभित्र हेर्नुहोस्। त्यहाँ के पाउनुहुन्छ?", "3": "साधारण ठाउँमा तपाईंले पवित्रता कहाँ महसुस गर्नुभयो?", "4": "यदि तपाईंसँग शरीर र मन छ भने, तिनलाई प्रयोग गर्ने को हो?", "5": "के तपाईं यो क्षणलाई जस्तो छ त्यस्तै स्वीकार गरेर पनि होसपूर्वक कार्य गर्न सक्नुहुन्छ?", "6": "एक मिनेट वर्तमान क्षणमा विश्राम गर्दा तपाईं के देख्नुहुन्छ?", "7": "धेरै पुरानो कुनै कुराका लागि आफूलाई माफ गर्नुभयो भने के बदलिन्छ?", "8": "तपाईंको जीवनमा कहाँ तपाईं बहावको विपरीत डुङ्गा चलाइरहनुभएको छ?", "9": "आफ्नै अर्को रूपका रूपमा कसलाई देख्न सबैभन्दा गाह्रो छ, र किन?", "10": "तपाईंको शान्त भित्री आवाजले के भन्छ जसको विरुद्ध तपाईंको तर्क उभिन्छ?", "11": "यदि अर्थ छान्ने तपाईंकै हातमा छ भने, तपाईं के छान्नुहुन्छ?", "12": "तपाईंका वर्तमान परिस्थितिमध्ये कुन चाहिँ कुनै बेला गरेको छनोटबाट उम्रिएको हो?", "13": "तपाईंभन्दा महान् जो छ, त्यसलाई तपाईं के नाम दिनुहुन्छ, र त्यो नजिक लाग्छ कि टाढा?", "14": "आजका कुन छनोटले तपाईंलाई आफ्नो राम्रो स्वभावतर्फ नजिक लग्यो?", "15": "तपाईंको अहंकार-पहिचानले केको रक्षा गरिरहेको छ, र के अझै त्यसको आवश्यकता छ?", "16": "तपाईंको सङ्कल्प के हो, र के तपाईं त्यसलाई हल्का हातले समात्न सक्नुहुन्छ?", "17": "आफूलाई पूर्ण महसुस गर्न दिनुअघि तपाईं के हासिल हुने प्रतीक्षामा हुनुहुन्छ?", "18": "प्रकृतिको कुन सरल स्पर्शले तपाईंलाई शान्त पार्छ?", "19": "तपाईंका विचार बगेर जाँदा तिनलाई को हेरिरहेको छ?", "20": "तपाईंको कुन अंश पर्दापछाडि प्रतीक्षा गरिरहेको छ, र उसलाई अगाडि आउन के सहयोग गर्छ?", "21": "तपाईंलाई कहाँ चिनिनुपर्ने आवश्यकता लाग्छ, र त्यो आवश्यकताको मुनि के छ?", "22": "तपाईंको सबैभन्दा आध्यात्मिक अनुभव के हो, र त्यो कसरी भयो?", "23": "गुमाउन तयार हुनुभएको भए तपाईं केको थप आनन्द लिनुहुन्थ्यो?", "24": "अरूमा तपाईंले खोज्ने पूर्णता तपाईंभित्र पहिल्यै कहाँ बस्छ?", "25": "तपाईंले विश्वासमा के मानिदिनुभएको छ जुन आफैँ कहिल्यै जाँचेको छैन?", "26": "अरूमा तपाईं केको प्रशंसा गर्नुहुन्छ जुन पहिल्यै तपाईंभित्र छ?", "27": "तपाईंको चाहना साँच्चै केतर्फ हात फैलाइरहेको छ?", "28": "आज तपाईं कुन सानो, स्थिर पाइला चाल्न सक्नुहुन्छ?", "29": "मौनताबाट भाग्नुको सट्टा त्यसमा डुब्दा तपाईं के पाउनुहुन्छ?", "30": "प्रेमले बदलामा केही मागेन भने के बदलिन्छ?", "31": "बाहिर पाउने आशा गर्ने कुन कुरा भित्र पनि पाउन सकिन्छ?", "32": "आफूलाई छाल होइन, समुद्र हुँ भनेर सम्झाउँदा आफ्नो बारेमा, आफ्नो जीवन र त्यसका सम्भावनाहरूबारे तपाईंको अनुभूतिमा के प्रभाव पर्छ?"}, "vi": {"1": "Cảm giác về «tôi» của bạn đến từ đâu?", "2": "Hãy nhìn vào bên trong cảm giác về «tôi». Bạn tìm thấy gì ở đó?", "3": "Bạn đã cảm nhận điều thiêng liêng ở nơi bình thường nào?", "4": "Nếu bạn có một thân thể và một tâm trí, ai là người đang sử dụng chúng?", "5": "Bạn có thể chấp nhận khoảnh khắc này như nó vốn có mà vẫn hành động với sự chăm sóc không?", "6": "Bạn nhận ra điều gì khi nghỉ ngơi một phút trong hiện tại?", "7": "Điều gì sẽ thay đổi nếu bạn tha thứ cho mình về một chuyện đã rất lâu rồi?", "8": "Ở đâu trong cuộc sống bạn đang chèo thuyền ngược dòng?", "9": "Bạn thấy khó nhất khi nhìn ai như một hình thức khác của chính mình, và vì sao?", "10": "Tiếng nói bên trong yên lặng của bạn nói điều gì mà lý trí bạn phản đối?", "11": "Nếu ý nghĩa là do bạn chọn, bạn chọn điều gì?", "12": "Hoàn cảnh hiện tại nào của bạn xuất phát từ một lựa chọn bạn từng đưa ra?", "13": "Bạn gọi điều lớn lao hơn mình bằng cái tên nào, và nó gần hay xa?", "14": "Lựa chọn nào hôm nay đã đưa bạn đến gần hơn với bản tính tốt đẹp hơn của mình?", "15": "Bản ngã của bạn đang bảo vệ điều gì, và nó còn cần làm vậy không?", "16": "Ý định của bạn là gì, và bạn có thể giữ nó một cách nhẹ nhàng không?", "17": "Bạn đang chờ đạt được điều gì trước khi cho phép mình cảm thấy trọn vẹn?", "18": "Sự chạm nhẹ giản dị nào của thiên nhiên làm bạn lắng dịu?", "19": "Ai đang quan sát những ý nghĩ của bạn khi chúng trôi qua?", "20": "Phần nào trong bạn đang chờ sau cánh gà, và điều gì sẽ cho phép nó bước ra?", "21": "Bạn cần được công nhận ở đâu, và điều gì nằm dưới nhu cầu đó?", "22": "Trải nghiệm tâm linh nhất của bạn là gì, và nó đã đến như thế nào?", "23": "Bạn sẽ tận hưởng điều gì hơn nếu sẵn sàng đánh mất nó?", "24": "Sự trọn vẹn bạn tìm ở người khác đã sống sẵn trong bạn ở đâu?", "25": "Bạn đã chấp nhận điều gì vì tin mà chưa bao giờ tự kiểm chứng?", "26": "Bạn ngưỡng mộ điều gì ở người khác mà vốn đã sống trong bạn?", "27": "Nỗi khao khát của bạn thật sự vươn tới điều gì?", "28": "Bước nhỏ, đều đặn nào bạn có thể thực hiện hôm nay?", "29": "Bạn tìm thấy gì khi chìm vào tĩnh lặng thay vì né tránh nó?", "30": "Điều gì thay đổi khi tình yêu không đòi hỏi gì đáp lại?", "31": "Bạn hy vọng tìm thấy ở bên ngoài điều gì mà bạn có thể tìm thấy ở bên trong?", "32": "Việc nhắc mình rằng bạn là đại dương chứ không phải con sóng ảnh hưởng thế nào đến cảm nhận của bạn về bản thân, cuộc sống và những khả năng của nó?"}, "gom": {"1": "तुजो \"हांव\" हो भास खंयच्यान येता?", "2": "\"हांव\" ह्या भासाभितर पळय. थंय तुका कितें मेळटा?", "3": "सादारण जाग्यार तुवें पवित्रपण खंय अनुभवलें?", "4": "तुका कुडी आनी मन आसल्यार, तांचो वापर करपी कोण?", "5": "हो क्षण जसो आसा तसो मान्य करून लेगीत तूं काळजी घेवन कर्म करूंक शकता?", "6": "एक मिनूट सद्याच्या क्षणांत विसव घेतना तुका कितें दिसता?", "7": "खूब जुन्या एका गजालीक आपणाक माफ केल्यार कितें बदलतलें?", "8": "तुज्या जिवितांत खंय तूं व्हांवाच्या उलट्या दिकेन वल्हयता?", "9": "आपलेंच दुसरें रूप म्हणून कोणाक पळोवप सगळ्यांत कठीण, आनी कित्याक?", "10": "तुजो शांत भितरलो आवाज कितें सांगता, जाच्या आड तुजी बुद्द वाद करता?", "11": "अर्थ निवडप तुज्या हातांत आसल्यार, तूं कितें निवडटलो?", "12": "तुज्या सद्याच्या परिस्थितींतली खंयची एके काळार केल्ल्या निवडीतल्यान उगली?", "13": "जें तुजे परस व्हडलें, ताका तूं कितें नांव दिता, आनी तें लागीं दिसता काय पयस?", "14": "आयजच्या खंयच्या निवडीन तुका तुज्या बऱ्या स्वभावा लागीं हाडलो?", "15": "तुजी अहंकार-वळख कितें राखण करता, आनी तिका आताय तें गरजेचें?", "16": "तुजो संकल्प कितें, आनी तो तूं हळू हातान धरूंक शकता?", "17": "आपणाक पूर्ण दिसपाक दिवपाच्या आदीं तूं कितें साधपाची वाट पळयता?", "18": "निसर्गाचो खंयचो सादो स्पर्श तुका शांत करता?", "19": "तुजे विचार वतना तांकां कोण पळयता?", "20": "तुजो खंयचो भाग पडद्यामदीं वाट पळयता, आनी ताका पुढें येवपाक कितें दितलें?", "21": "तुका खंय वळख जाय अशें दिसता, आनी ते गरजेचे सकयल कितें आसा?", "22": "तुजो सगळ्यांत अध्यात्मिक अनुभव कितें, आनी तो कसो जालो?", "23": "गमावपाक तयार आसल्यार तूं कितेंचो चड आनंद घेतलो?", "24": "दुसऱ्यांत तूं सोदता ती पूर्णताय तुज्या भितर आदींच खंय आसा?", "25": "तुवें विस्वासान कितें मान्य केलां जें तुवें स्वता केन्नाच पडताळलें ना?", "26": "दुसऱ्यांत तूं कितेंचें कवतिक करता जें आदींच तुज्या भितर आसा?", "27": "तुजी आस खरेंच कितें कडेन हात लांब करता?", "28": "आयज तूं कोणतें ल्हान, थीर पावल उखलूंक शकता?", "29": "शांततेपासून पळपा परस तिंत बुडटना तुका कितें मेळटा?", "30": "मोग परतून कांयच मागना तेन्ना कितें बदलता?", "31": "भायर मेळटलें अशें तुका आस आसा तें कितें जें भितरूय मेळूंक शकता?", "32": "हांव लाट न्हय, दर्यो आसां अशें आपणाक याद करून दिल्यार, आपल्या विशीं, आपल्या जिविता विशीं आनी ताच्या शक्यतां विशीं तुका कसो भास जाता?"}, "my": {"1": "သင်၏ “ကျွန်ုပ်” ဟူသော အသိသည် မည်သည့်နေရာမှ လာသနည်း။", "2": "“ကျွန်ုပ်” ဟူသော အသိ၏ အတွင်းသို့ ကြည့်ပါ။ ထိုနေရာတွင် မည်သည်ကို တွေ့သနည်း။", "3": "သာမန်နေရာတစ်ခုတွင် သန့်ရှင်းမြင့်မြတ်မှုကို သင် မည်သည့်နေရာ၌ ခံစားဖူးသနည်း။", "4": "သင့်တွင် ကိုယ်ခန္ဓာနှင့် စိတ်ရှိလျှင် ၎င်းတို့ကို အသုံးပြုနေသူ မည်သူနည်း။", "5": "ဤအခိုက်အတန့်ကို ရှိသည့်အတိုင်း လက်ခံပြီး ဂရုတစိုက် ဆက်လုပ်ဆောင်နိုင်ပါသလား။", "6": "ပစ္စုပ္ပန်ခဏတွင် တစ်မိနစ်ခန့် အနားယူလျှင် မည်သည်ကို သတိပြုမိသနည်း။", "7": "ကာလကြာမြင့်ပြီးသော အရာတစ်ခုအတွက် ကိုယ့်ကိုယ်ကို ခွင့်လွှတ်လျှင် မည်သည်တို့ ပြောင်းလဲမည်နည်း။", "8": "သင့်ဘဝ၏ မည်သည့်နေရာတွင် ရေစီးကြောင်းကို ဆန်၍ လှော်နေသနည်း။", "9": "မည်သူ့ကို ကိုယ်တိုင်၏ အခြားပုံစံတစ်ခုအဖြစ် မြင်ရန် အခက်ဆုံးဖြစ်ပြီး အဘယ်ကြောင့်နည်း။", "10": "သင်၏ တိတ်ဆိတ်သော အတွင်းစိတ်အသံက မည်သည်ကို ပြောပြီး သင့်ဆင်ခြင်ဥာဏ်က မည်သည်ကို ငြင်းသနည်း။", "11": "အဓိပ္ပာယ်ကို ရွေးချယ်ခွင့်သည် သင့်ထံတွင်ရှိလျှင် သင် မည်သည်ကို ရွေးမည်နည်း။", "12": "သင့်ယခုအခြေအနေများထဲမှ မည်သည်သည် တစ်ချိန်က ပြုလုပ်ခဲ့သော ရွေးချယ်မှုမှ ပေါက်ဖွားလာသနည်း။", "13": "သင်ထက် ကြီးမြတ်သောအရာကို မည်သည့်အမည်ပေးသနည်း၊ ၎င်းသည် နီးသလား ဝေးသလား။", "14": "ယနေ့၏ မည်သည့်ရွေးချယ်မှုက သင့်ကို သင်၏ ပိုမိုကောင်းမွန်သော သဘာဝနှင့် ပိုနီးစေခဲ့သနည်း။", "15": "သင်၏ အတ္တဝိသေသသည် မည်သည်ကို ကာကွယ်နေသနည်း၊ ၎င်းအတွက် ထိုသို့ပြုရန် လိုအပ်နေသေးသလား။", "16": "သင်၏ ရည်ရွယ်ချက်မှာ မည်သည်နည်း၊ ၎င်းကို ပေါ့ပေါ့ပါးပါး ကိုင်ထားနိုင်ပါသလား။", "17": "ပြည့်စုံသည်ဟု ခံစားခွင့်ပေးမည့်အချိန်မတိုင်မီ သင် မည်သည်ကို အောင်မြင်ရန် စောင့်နေသနည်း။", "18": "သဘာဝ၏ မည်သည့်ရိုးရှင်းသော ထိတွေ့မှုက သင့်ကို တည်ငြိမ်စေသနည်း။", "19": "သင့်အတွေးများ ဖြတ်သန်းသွားချိန်တွင် ၎င်းတို့ကို ကြည့်နေသူ မည်သူနည်း။", "20": "သင်၏ မည်သည့်အပိုင်းက နောက်ကွယ်တွင် စောင့်နေပြီး မည်သည်က ၎င်းကို ရှေ့သို့ထွက်လာစေမည်နည်း။", "21": "သင် မည်သည့်နေရာတွင် အသိအမှတ်ပြုခံရရန် လိုအပ်ပြီး ထိုလိုအပ်ချက်၏ အောက်တွင် မည်သည်ရှိသနည်း။", "22": "သင်၏ အဆန်းကြယ်ဆုံး ဝိညာဉ်ရေးရာ အတွေ့အကြုံမှာ မည်သည်နည်း၊ ၎င်းသည် မည်သို့ ဖြစ်ပေါ်လာခဲ့သနည်း။", "23": "ဆုံးရှုံးရန် အဆင်သင့်ဖြစ်လျှင် သင် မည်သည်ကို ပို၍ ခံစားမည်နည်း။", "24": "အခြားသူများတွင် သင်ရှာနေသော ပြည့်စုံမှုသည် သင့်အတွင်း၌ ရှိပြီးသား မည်သည့်နေရာတွင် ရှိသနည်း။", "25": "ယုံကြည်မှုဖြင့် လက်ခံထားပြီး ကိုယ်တိုင် တစ်ခါမျှ မစစ်ဆေးဖူးသောအရာ မည်သည်နည်း။", "26": "အခြားသူများတွင် သင်အားကျသောအရာများထဲမှ သင့်အတွင်း၌ ရှိပြီးသားအရာ မည်သည်နည်း။", "27": "သင်၏ တောင့်တမှုသည် အမှန်တကယ် မည်သည်ကို လှမ်းမှီနေသနည်း။", "28": "ယနေ့ သင်လှမ်းနိုင်သော သေးငယ်ပြီး တည်ငြိမ်သည့် ခြေလှမ်း မည်သည်နည်း။", "29": "တိတ်ဆိတ်မှုကို ရှောင်မည့်အစား ၎င်းထဲသို့ နစ်မြုပ်လျှင် သင် မည်သည်ကို တွေ့သနည်း။", "30": "ချစ်ခြင်းမေတ္တာက ပြန်လည်၍ ဘာမျှ မတောင်းဆိုသောအခါ မည်သည်ပြောင်းလဲသနည်း။", "31": "ပြင်ပတွင် တွေ့လိုသည့်အရာများထဲမှ အတွင်း၌လည်း တွေ့နိုင်သည့်အရာ မည်သည်နည်း။", "32": "သင်သည် လှိုင်းမဟုတ်ဘဲ သမုဒ္ဒရာဖြစ်သည်ဟု ကိုယ့်ကိုယ်ကို သတိပေးခြင်းသည် ကိုယ်တိုင်၊ သင့်ဘဝနှင့် ၎င်း၏ဖြစ်နိုင်ခြေများအပေါ် သင့်ခံစားချက်ကို မည်သို့ သက်ရောက်စေသနည်း။"}, "sa": {"1": "भवतः \"अहम्\" इति भावः कुतः आगच्छति?", "2": "\"अहम्\" इति भावस्य अन्तः पश्यतु। तत्र किं लभ्यते?", "3": "साधारणे स्थले पवित्रताम् कुत्र अनुभूतवान्?", "4": "यदि शरीरं मनश्च अस्ति, तर्हि तयोः प्रयोक्ता कः?", "5": "इमं क्षणं यथा अस्ति तथा स्वीकृत्यापि सावधानं कर्म कर्तुं शक्नोषि किम्?", "6": "एकं निमेषं वर्तमाने विश्राम्यन् किं पश्यसि?", "7": "चिरातीतस्य किञ्चित् कृते आत्मानं क्षमसे चेत् किं परिवर्तेत?", "8": "जीवने कुत्र प्रवाहस्य प्रतिकूलं नावं वहसि?", "9": "कः आत्मनः अन्यरूपत्वेन द्रष्टुं दुष्करतमः, कथं च?", "10": "तव शान्तः अन्तःस्वरः किं वदति यस्य विरुद्धं तव तर्कः वदति?", "11": "अर्थः वरणीयः तव हस्ते चेत्, किं वृणोषि?", "12": "तव वर्तमानासु परिस्थितिषु का कदाचित् कृतात् वरणात् उदभूत्?", "13": "यत् त्वत्तः महत्तरम् तस्मै किं नाम ददासि, तच्च समीपं दूरं वा भाति?", "14": "अद्यतनेषु वरणेषु किं त्वां श्रेष्ठस्वभावस्य समीपम् अनयत्?", "15": "तव अहङ्कारपरिचयः किं रक्षति, अपि च तस्य इदानीमपि तत् आवश्यकम्?", "16": "तव सङ्कल्पः कः, तं च लघुना हस्तेन धर्तुं शक्नोषि किम्?", "17": "पूर्णतां भावयितुम् आत्मानम् अनुमन्यमानः पूर्वं किं साधयितुं प्रतीक्षसे?", "18": "प्रकृतेः कः सरलः स्पर्शः त्वां शान्तं करोति?", "19": "तव विचारेषु गच्छत्सु तान् कः पश्यति?", "20": "तव कः भागः नेपथ्ये प्रतीक्षते, किं च तं पुरः आगन्तुं दास्यति?", "21": "कुत्र स्वीकृतेः आवश्यकता भाति, तस्याः आवश्यकतायाः अधः किमस्ति?", "22": "तव अत्यन्तम् आध्यात्मिकः अनुभवः कः, कथं च सः जातः?", "23": "हानये सिद्धः असि चेत् किम् अधिकं भोक्ष्यसे?", "24": "अन्येषु यां पूर्णतां अन्विष्यसि सा त्वयि पूर्वमेव कुत्र वसति?", "25": "श्रद्धया किं स्वीकृतं यत् स्वयं कदापि न परीक्षितम्?", "26": "अन्येषु किं प्रशंससि यत् पूर्वमेव त्वयि वसति?", "27": "तव आकाङ्क्षा वस्तुतः किं प्रति हस्तं प्रसारयति?", "28": "अद्य कीदृशं लघु स्थिरं च पदं निक्षेप्तुं शक्नोषि?", "29": "मौनं परिहृत्य तस्मिन् निमज्जन् किं विन्दसि?", "30": "प्रेम प्रतिदानं किमपि न याचते चेत् किं परिवर्तते?", "31": "बहिः यत् लब्धुम् आशंससे तत् किम् अन्तः अपि लभ्येत?", "32": "त्वम् तरङ्गः न, समुद्रः असि इति आत्मानं स्मारयन् आत्मनि, जीवने, तस्य सम्भावनासु च तव भावः कथं प्रभाव्यते?"}};  // lang -> {chapterNum: prompt}; English fallback
+function _reflectPrompt(n) {
+  const l = getStoredLang();
+  return ((_REFLECT_TR[l] || {})[String(n)]) || _REFLECT_EN[String(n)] || '';
+}
+function _renderReflectCard(num) {
+  const card = document.getElementById('reflect-card');
+  if (!card) return; // per-chapter hint removed in 3.5.0: questions live in the appendix
+  const n = (typeof num === 'number') ? num : currentChapter;
+  const t = (n !== null && n !== undefined) ? _reflectPrompt(n) : '';
+  const pEl = document.getElementById('reflect-prompt');
+  if (pEl) pEl.textContent = t;
+  card.style.display = t ? '' : 'none';
+  toggleReflect(false);
+  _syncReflectCard(n);
+}
+// Once a chapter has a written reflection, the note already shows the question,
+// so the Ponder hint is hidden to avoid repeating it.
+function _syncReflectCard(n) {
+  const card = document.getElementById('reflect-card');
+  if (!card || n === null || n === undefined) return;
+  const has = annotations.some(a => a.reflect && a.chNum === n && a.note && a.note.trim());
+  card.style.display = (_reflectPrompt(n) && !has) ? '' : 'none';
+}
+function toggleReflect(open) {
+  const b = document.getElementById('reflect-body'), t = document.getElementById('reflect-toggle');
+  if (!b || !t) return;
+  const o = (typeof open === 'boolean') ? open : b.style.display === 'none';
+  b.style.display = o ? '' : 'none';
+  t.setAttribute('aria-expanded', o ? 'true' : 'false');
+}
+async function writeReflection(n) {
+  if (typeof n !== 'number') n = currentChapter;
+  if (n === null || n === undefined) return;
+  const prompt = _reflectPrompt(n);
+  const note = await promptNote('', prompt, _tt('rf_tag'));
+  if (note !== null && note.trim()) {
+    annotations.push({
+      id: Date.now(), chNum: n, paraIdx: null, text: '',
+      color: null, note: note, reflect: true, prompt: prompt, ts: new Date().toISOString()
+    });
+    saveAnnotations();
+    if (currentChapter !== null) renderChapterNotes(currentChapter);
+    if (_rfMode === 'questions') _renderQuestionsList();
+    _haptic('light');
+  }
+}
+// Cross-chapter list of every reflection, newest first.
+function openReflections() {
+  _rfMode = 'mine';
+  let backdrop = document.getElementById('reflections-backdrop');
+  let modal = document.getElementById('reflections-modal');
+  if (!backdrop || !modal) {
+    backdrop = document.createElement('div'); backdrop.id = 'reflections-backdrop';
+    modal = document.createElement('div'); modal.id = 'reflections-modal';
+    modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true');
+    document.body.appendChild(backdrop); document.body.appendChild(modal);
+    backdrop.onclick = closeReflections;
+  }
+  _renderReflectionsList();
+  backdrop.style.display = 'block'; modal.style.display = 'block';
+}
+let _rfMode = 'mine';
+function _rfEnsureModal() {
+  let backdrop = document.getElementById('reflections-backdrop');
+  let modal = document.getElementById('reflections-modal');
+  if (!backdrop || !modal) {
+    backdrop = document.createElement('div'); backdrop.id = 'reflections-backdrop';
+    modal = document.createElement('div'); modal.id = 'reflections-modal';
+    modal.setAttribute('role', 'dialog'); modal.setAttribute('aria-modal', 'true');
+    document.body.appendChild(backdrop); document.body.appendChild(modal);
+    backdrop.onclick = closeReflections;
+  }
+  backdrop.style.display = 'block'; modal.style.display = 'block';
+}
+// Appendix: one question per chapter. Tap a question to write a reflection.
+function openReflectQuestions() {
+  _rfMode = 'questions';
+  _rfEnsureModal();
+  _renderQuestionsList();
+}
+function _renderQuestionsList() {
+  const modal = document.getElementById('reflections-modal');
+  if (!modal) return;
+  const lang = getStoredLang();
+  const ui = TRANSLATIONS[lang]?.ui || {};
+  const body = BOOK_DATA.map(c => {
+    const title = (lang === 'en') ? c.title : (TRANSLATIONS[lang]?.chapters?.[String(c.num)]?.title || c.title);
+    const done = annotations.some(a => a.reflect && a.chNum === c.num && a.note && a.note.trim());
+    return `<div class="rf-item rq-item">
+      <div class="rf-ch" onclick="openChapterFromQuestions(${c.num})">${escHtml((ui.chapter || 'Chapter') + ' ' + c.num + ' · ' + title)}${done ? ' ✓' : ''}</div>
+      <div class="rq-q" role="button" tabindex="0" onclick="writeReflection(${c.num})" onkeydown="if(event.key==='Enter')writeReflection(${c.num})">${escHtml(_reflectPrompt(c.num))}</div>
+    </div>`;
+  }).join('');
+  modal.innerHTML = `<div class="rf-head"><span class="rf-title">${escHtml(_tt('rf_appendix'))}</span>
+    <button type="button" onclick="closeReflections()" aria-label="Close" style="background:none;border:none;cursor:pointer;color:var(--ink-light);font-size:1.4rem;line-height:1;padding:4px 8px;">✕</button></div>
+    <div class="rf-body">${body}</div>`;
+}
+function openChapterFromQuestions(n) {
+  closeReflections();
+  if (typeof openChapter === 'function') openChapter(n);
+}
+function closeReflections() {
+  const b = document.getElementById('reflections-backdrop'), m = document.getElementById('reflections-modal');
+  if (b) b.style.display = 'none'; if (m) m.style.display = 'none';
+}
+function _renderReflectionsList() {
+  const modal = document.getElementById('reflections-modal');
+  if (!modal) return;
+  const items = annotations.filter(a => a.reflect).sort((a, b) => (b.ts || '').localeCompare(a.ts || ''));
+  const lang = getStoredLang();
+  const ui = TRANSLATIONS[lang]?.ui || {};
+  const body = items.length ? items.map(a => {
+    const ch = BOOK_DATA.find(c => c.num === a.chNum);
+    const title = ch ? ((lang === 'en') ? ch.title : (TRANSLATIONS[lang]?.chapters?.[String(ch.num)]?.title || ch.title)) : '';
+    return `<div class="rf-item">
+      <div class="rf-ch" onclick="openReflectionChapter(${a.chNum})">${escHtml((ui.chapter || 'Chapter') + ' ' + a.chNum + (title ? ' · ' + title : ''))}</div>
+      <div class="rf-prompt">${escHtml(a.prompt || '')}</div>
+      <div class="rf-note">${escHtml(a.note || '')}</div>
+      <div class="rf-actions">
+        <button onclick="editReflection(${a.id})" aria-label="Edit" title="Edit">✎</button>
+        <button onclick="deleteReflection(${a.id})" aria-label="Delete" title="Delete">✕</button>
+      </div>
+    </div>`;
+  }).join('') : `<div class="rf-empty">${escHtml(_tt('rf_none'))}</div>`;
+  modal.innerHTML = `<div class="rf-head"><span class="rf-title">${escHtml(_tt('rf_mine'))}</span>
+    <button type="button" onclick="closeReflections()" aria-label="Close" style="background:none;border:none;cursor:pointer;color:var(--ink-light);font-size:1.4rem;line-height:1;padding:4px 8px;">✕</button></div>
+    <div class="rf-body">${body}</div>`;
+}
+function openReflectionChapter(n) {
+  closeReflections();
+  if (typeof openChapter === 'function') {
+    openChapter(n);
+    setTimeout(() => { const el = document.getElementById('chapter-notes-section'); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 350);
+  }
+}
+async function editReflection(id) {
+  const a = annotations.find(x => x.id === id);
+  if (!a) return;
+  const note = await promptNote(a.note || '', a.prompt || '', _tt('rf_tag'));
+  if (note !== null) {
+    a.note = note; saveAnnotations();
+    if (currentChapter !== null) renderChapterNotes(currentChapter);
+    _renderReflectionsList();
+  }
+}
+function deleteReflection(id) {
+  annotations = annotations.filter(a => a.id !== id);
+  saveAnnotations();
+  if (currentChapter !== null) renderChapterNotes(currentChapter);
+  _renderReflectionsList();
+}
+
+// ═══════════════════════════════
+// Schedules the next 14 days as individual notifications, each carrying a
+// different passage from the book, and tops the window up on every app launch.
+// The row in the Reading settings panel only appears when the
+// @capacitor/local-notifications plugin is present (i.e. the native apps).
+const _REMINDER_KEY = 'jb_reminder';
+const _REMINDER_ID_BASE = 2000;
+const _REMINDER_DAYS = 14;
+
+function _localNotif() {
+  return window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+}
+function _getReminderPref() {
+  try {
+    const p = JSON.parse(localStorage.getItem(_REMINDER_KEY) || 'null');
+    if (p && typeof p === 'object') return { on: !!p.on, time: /^\d{2}:\d{2}$/.test(p.time) ? p.time : '20:00' };
+  } catch (e) {}
+  return { on: false, time: '20:00' };
+}
+function _setReminderPref(p) {
+  try { localStorage.setItem(_REMINDER_KEY, JSON.stringify(p)); } catch (e) { _warn(e); }
+}
+function _firstSentence(text, max) {
+  text = text.replace(/\[\d+\]/g, '')
+             .replace(/([^\s\d\-(])\d{1,2}(?=[^\d)]|$)/gu, '$1')
+             .replace(/\s+/g, ' ').trim();
+  const m = text.match(/^(.{40,}?[.!?…])(\s|$)/);
+  let s = m ? m[1] : text;
+  if (s.length > max) {
+    s = s.slice(0, max);
+    const sp = s.lastIndexOf(' ');
+    s = (sp > 40 ? s.slice(0, sp) : s) + '…';
+  }
+  return s;
+}
+function _passageForDay(dayNum) {
+  const n = BOOK_DATA.length;
+  const ch = BOOK_DATA[((dayNum % n) + n) % n];
+  const paras = ch.paragraphs.filter(p => p.length >= 80);
+  const body = paras.length ? _firstSentence(paras[(dayNum * 7) % paras.length], 140) : ch.title;
+  const q = _reflectPrompt(ch.num);
+  return { chapter: ch.num, body: q ? body + '\n' + _tt('rf_title') + ': ' + q : body };
+}
+async function _scheduleReminders() {
+  const LN = _localNotif();
+  if (!LN) return false;
+  const pref = _getReminderPref();
+  const ids = [];
+  for (let i = 1; i <= _REMINDER_DAYS; i++) ids.push({ id: _REMINDER_ID_BASE + i });
+  try { await LN.cancel({ notifications: ids }); } catch (e) {}
+  if (!pref.on) return true;
+  const [hh, mm] = pref.time.split(':').map(Number);
+  const now = new Date();
+  const first = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hh, mm, 0, 0);
+  if (first <= now) first.setDate(first.getDate() + 1);
+  const epochDay = Math.floor(first.getTime() / 86400000);
+  const notifications = [];
+  for (let i = 0; i < _REMINDER_DAYS; i++) {
+    const at = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i, hh, mm, 0, 0);
+    const pass = _passageForDay(epochDay + i);
+    notifications.push({
+      id: _REMINDER_ID_BASE + i + 1,
+      title: 'Jugalbandhi Self',
+      body: pass.body,
+      schedule: { at },
+      extra: { chapter: pass.chapter, reflect: true }
+    });
+  }
+  await LN.schedule({ notifications });
+  return true;
+}
+// Time options are formatted with Intl in the app's language (numerals, AM/PM
+// wording) instead of the device's native time picker, which follows the phone's
+// locale. 5-minute steps; a previously saved odd time is kept as an extra option.
+function _reminderLocale() {
+  let l = getStoredLang() || 'en';
+  if (l === 'zh-tw') l = 'zh-TW';
+  const alt = { sa: 'hi', gom: 'mr' }[l];
+  try {
+    if (Intl.DateTimeFormat.supportedLocalesOf([l]).length) return l;
+    if (alt && Intl.DateTimeFormat.supportedLocalesOf([alt]).length) return alt;
+  } catch (e) {}
+  return 'en';
+}
+function _fmtReminderTime(hhmm, loc) {
+  const [h, m] = hhmm.split(':').map(Number);
+  try { return new Intl.DateTimeFormat(loc, { hour: 'numeric', minute: '2-digit' }).format(new Date(2000, 0, 1, h, m)); }
+  catch (e) { return hhmm; }
+}
+function _renderReminderTimeBtn(v) {
+  const b = document.getElementById('reminder-time');
+  if (b) b.textContent = _fmtReminderTime(v, _reminderLocale());
+}
+// In-app time picker so Cancel / Set and the time labels all follow the app
+// language (the OS time dialog uses the phone's language, which we can't change).
+function openReminderTimePicker() {
+  if (document.getElementById('rem-picker')) return;
+  const loc = _reminderLocale();
+  let chosen = _getReminderPref().time;
+  const vals = [];
+  for (let h = 0; h < 24; h++) for (let m = 0; m < 60; m += 5) vals.push(String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'));
+  if (vals.indexOf(chosen) < 0) { vals.push(chosen); vals.sort(); }
+  const ov = document.createElement('div');
+  ov.id = 'rem-picker';
+  ov.style.cssText = 'position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px';
+  const box = document.createElement('div');
+  box.setAttribute('role', 'dialog');
+  box.style.cssText = 'background:var(--surface);color:var(--ink);border:1px solid var(--border);border-radius:14px;width:100%;max-width:320px;padding:14px;box-shadow:0 8px 32px rgba(0,0,0,.3)';
+  const title = document.createElement('div');
+  title.textContent = _tt('dailyReminder');
+  title.style.cssText = 'font-weight:600;margin:0 4px 8px;font-size:1rem';
+  const list = document.createElement('div');
+  list.setAttribute('role', 'listbox');
+  list.style.cssText = 'max-height:240px;overflow-y:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border);border-radius:8px';
+  const paint = () => {
+    list.querySelectorAll('[data-v]').forEach(el => {
+      const on = el.getAttribute('data-v') === chosen;
+      el.setAttribute('aria-selected', String(on));
+      el.style.background = on ? 'var(--accent)' : 'transparent';
+      el.style.color = on ? '#fff' : 'var(--ink)';
+    });
+  };
+  vals.forEach(v => {
+    const it = document.createElement('div');
+    it.setAttribute('role', 'option');
+    it.setAttribute('data-v', v);
+    it.textContent = _fmtReminderTime(v, loc);
+    it.style.cssText = 'padding:10px 12px;cursor:pointer;font-size:0.95rem';
+    it.onclick = () => { chosen = v; paint(); };
+    list.appendChild(it);
+  });
+  const row = document.createElement('div');
+  row.style.cssText = 'display:flex;gap:8px;justify-content:flex-end;margin-top:12px';
+  const mk = (label, primary) => {
+    const bt = document.createElement('button');
+    bt.type = 'button';
+    bt.textContent = label;
+    bt.style.cssText = 'padding:8px 16px;border-radius:8px;font-size:0.9rem;cursor:pointer;border:1px solid var(--border);' +
+      (primary ? 'background:var(--accent);color:#fff;border-color:var(--accent)' : 'background:transparent;color:var(--ink)');
+    return bt;
+  };
+  const close = () => { try { ov.remove(); } catch (e) {} };
+  const cancel = mk(_tt('cancel'), false);
+  const set = mk(_tt('t_set'), true);
+  cancel.onclick = close;
+  set.onclick = () => { close(); _renderReminderTimeBtn(chosen); onReminderTimeChange(chosen); };
+  ov.addEventListener('click', e => { if (e.target === ov) close(); });
+  row.appendChild(cancel); row.appendChild(set);
+  box.appendChild(title); box.appendChild(list); box.appendChild(row);
+  ov.appendChild(box);
+  document.body.appendChild(ov);
+  paint();
+  const cur = list.querySelector('[data-v="' + chosen + '"]');
+  if (cur) list.scrollTop = Math.max(0, cur.offsetTop - 80);
+}
+function _syncReminderUI() {
+  const pref = _getReminderPref();
+  const btn = document.getElementById('btn-reminder');
+  if (btn) btn.setAttribute('aria-checked', String(pref.on));
+  _renderReminderTimeBtn(pref.time);
+}
+async function toggleReminder() {
+  const LN = _localNotif();
+  if (!LN) return;
+  const pref = _getReminderPref();
+  if (!pref.on) {
+    try {
+      let perm = await LN.checkPermissions();
+      if (perm.display !== 'granted') perm = await LN.requestPermissions();
+      if (perm.display !== 'granted') {
+        showToast(_tt('t_remAllow'));
+        _syncReminderUI();
+        return;
+      }
+    } catch (e) { _warn(e); showToast(_tt('t_remFail')); return; }
+    pref.on = true;
+  } else {
+    pref.on = false;
+  }
+  _setReminderPref(pref);
+  try { await _scheduleReminders(); } catch (e) { _warn(e); }
+  _syncReminderUI();
+  showToast(pref.on ? _tt('t_remAt', { t: pref.time }) : _tt('t_remOff'));
+  _haptic('light');
+}
+function onReminderTimeChange(v) {
+  if (!/^\d{2}:\d{2}$/.test(v)) return;
+  const pref = _getReminderPref();
+  pref.time = v;
+  _setReminderPref(pref);
+  if (pref.on) _scheduleReminders().catch(_warn);
+}
+window.addEventListener('load', () => {
+  const LN = _localNotif();
+  if (!LN) return;
+  const row = document.getElementById('reminder-row');
+  if (row) row.style.display = '';
+  _syncReminderUI();
+  try {
+    LN.addListener('localNotificationActionPerformed', (ev) => {
+      const n = ev && ev.notification && ev.notification.extra && ev.notification.extra.chapter;
+      if (n && typeof openChapter === 'function') {
+        openChapter(n);
+        
+      }
+    });
+  } catch (e) { _warn(e); }
+  if (_getReminderPref().on) setTimeout(() => { _scheduleReminders().catch(_warn); }, 4000);
+});
+
+// ═══════════════════════════════
+// BACKGROUND AUDIO + LOCK-SCREEN / NOTIFICATION CONTROLS (native MediaControls plugin)
+// ═══════════════════════════════
+// When the native plugin is present (iOS/Android builds) narration keeps
+// playing with the screen locked or the app backgrounded, and the system
+// media controls (lock screen, Control Center, notification, headset buttons)
+// can play/pause/skip. Without the plugin (web/PWA) behaviour is unchanged:
+// narration still pauses when the page is hidden.
+function _mcPlugin() {
+  const P = window.Capacitor && window.Capacitor.Plugins;
+  return (P && P.MediaControls) || null;
+}
+// Android 13+: the media notification needs notification permission. Ask once,
+// the first time narration starts (iOS needs nothing for lock-screen controls).
+function _mcAskNotifPermOnce() {
+  try {
+    if (!(window.Capacitor && window.Capacitor.getPlatform && window.Capacitor.getPlatform() === 'android')) return;
+    if (localStorage.getItem('jb_notif_asked')) return;
+    localStorage.setItem('jb_notif_asked', '1');
+    const LN = window.Capacitor.Plugins && window.Capacitor.Plugins.LocalNotifications;
+    if (LN && LN.requestPermissions) LN.requestPermissions().catch(() => {});
+  } catch (e) {}
+}
+// A silent looping <audio> element keeps WebKit treating the page as "playing
+// media", which stops iOS from suspending Web Audio when the screen locks.
+let _mcKeepAlive = null;
+function _mcKeepAliveSet(on) {
+  try {
+    if (!_mcKeepAlive) {
+      _mcKeepAlive = new Audio('data:audio/wav;base64,UklGRsQPAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YaAPAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICA');
+      _mcKeepAlive.loop = true;
+      _mcKeepAlive.volume = 0.01;
+      _mcKeepAlive.setAttribute('playsinline', '');
+    }
+    if (on) { const pr = _mcKeepAlive.play(); if (pr && pr.catch) pr.catch(() => {}); }
+    else _mcKeepAlive.pause();
+  } catch (e) {}
+}
+let _mcWarned = false;
+window._mcSync = function(active, paused) {
+  const mc = _mcPlugin();
+  const native = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+  if (!mc) {
+    return;
+  }
+  const ch = (typeof BOOK_DATA !== 'undefined' && currentChapter !== null)
+    ? BOOK_DATA.find(c => c.num === currentChapter) : null;
+  const title = ch ? ch.title : 'Jugalbandhi Self';
+  if (active) _mcAskNotifPermOnce();
+  if (active) mc.update({ title, subtitle: 'Jugalbandhi Self', playing: true }).catch((e) => {
+    if (!_mcWarned) { _mcWarned = true; showToast('Lock-screen controls unavailable: ' + String((e && e.message) || e).slice(0, 100)); }
+  });
+  else if (paused) mc.update({ title, subtitle: 'Jugalbandhi Self', playing: false }).catch(() => {});
+  else mc.stop().catch(() => {});
+};
+window.addEventListener('load', () => {
+  const mc = _mcPlugin();
+  if (!mc || typeof mc.addListener !== 'function') return;
+  // Both platforms: narration pauses when the screen locks / the app is hidden (iOS interrupts
+  // Web Audio on lock), so behaviour is identical. The lock-screen / notification player stays
+  // available and shows Play. (Set true only if true background playback is ever supported.)
+  window._mcBackgroundOK = false;
+  mc.addListener('command', (e) => {
+    const a = e && e.action;
+    if (a === 'play') { if (!(window._ttsIsActive && window._ttsIsActive()) && window.toggleTTS) window.toggleTTS(); }
+    else if (a === 'pause') { if (window._ttsPauseIfPlaying) window._ttsPauseIfPlaying(); }
+    else if (a === 'toggle') { if (window.toggleTTS) window.toggleTTS(); }
+    else if (a === 'next') { if (window._ttsSkip) window._ttsSkip(1); }
+    else if (a === 'previous') { if (window._ttsSkip) window._ttsSkip(-1); }
+  });
+});
+
+// ═══════════════════════════════
 // LONG-PRESS PARAGRAPH ACTION SHEET
 // ═══════════════════════════════
 let _actionSheetTarget = null; // the <p> element that was long-pressed
 let _longPressTimer = null;
 const LONG_PRESS_MS = 500;
 
+// Clean text of the pressed block: for a translated block, drop the language label
+// and play button; always drop endnote markers so digits don't leak into copies/images.
+function _actionSheetText(el) {
+  const clone = el.cloneNode(true);
+  clone.querySelectorAll('.tblock-lang, .tts-from-here-btn, sup').forEach(n => n.remove());
+  return clone.textContent.trim();
+}
+
 function openActionSheet(paraEl) {
   _actionSheetTarget = paraEl;
   const preview = document.getElementById('action-sheet-preview');
-  if (preview) preview.textContent = paraEl.textContent.trim().substring(0, 80) + '…';
+  if (preview) preview.textContent = _actionSheetText(paraEl).substring(0, 80) + '…';
   document.getElementById('action-sheet').classList.add('open');
   document.getElementById('action-sheet-backdrop').classList.add('open');
 }
@@ -24498,6 +25190,9 @@ function openActionSheet(paraEl) {
 function closeActionSheet() {
   document.getElementById('action-sheet').classList.remove('open');
   document.getElementById('action-sheet-backdrop').classList.remove('open');
+  if (_actionSheetTarget) _actionSheetTarget.classList.remove('lp-target');
+  document.querySelectorAll('#chapter-body .lp-target').forEach(el => el.classList.remove('lp-target'));
+  document.body.classList.remove('lp-pressing');
   _actionSheetTarget = null;
 }
 
@@ -24506,7 +25201,7 @@ function actionSheetCopy() {
   if (!_actionSheetTarget) { closeActionSheet(); return; }
   const ch = BOOK_DATA.find(c => c.num === currentChapter);
   const attr = ch ? `\n\n— "${ch.title}"\nJugalbandhi Self, Rahil Mundkur` : '';
-  const text = _actionSheetTarget.textContent.trim() + attr;
+  const text = _actionSheetText(_actionSheetTarget) + attr;
   navigator.clipboard.writeText(text)
     .then(() => showToast('Copied!'))
     .catch(() => showToast('Copy failed'));
@@ -24515,21 +25210,29 @@ function actionSheetCopy() {
 
 // Attach long-press listeners to chapter body via delegation
 document.addEventListener('touchstart', (e) => {
-  const para = e.target.closest('#chapter-body p');
+  const para = e.target.closest('#chapter-body .translation-block, #chapter-body p');
   if (!para) return;
+  document.body.classList.add('lp-pressing');
   _longPressTimer = setTimeout(() => {
-    if (window.navigator.vibrate) window.navigator.vibrate(40);
+    _haptic('heavy');
+    try { const sel = window.getSelection && window.getSelection(); if (sel) sel.removeAllRanges(); } catch (err) {}
+    para.classList.add('lp-target');
     openActionSheet(para);
   }, LONG_PRESS_MS);
 }, { passive: true });
 
-document.addEventListener('touchmove', () => {
+function _cancelLongPress() {
   clearTimeout(_longPressTimer);
-}, { passive: true });
-
-document.addEventListener('touchend', () => {
-  clearTimeout(_longPressTimer);
-}, { passive: true });
+  // Keep selection suppressed only while the action sheet is actually open.
+  if (!_actionSheetTarget) document.body.classList.remove('lp-pressing');
+}
+document.addEventListener('touchmove', _cancelLongPress, { passive: true });
+document.addEventListener('touchend', _cancelLongPress, { passive: true });
+document.addEventListener('touchcancel', _cancelLongPress, { passive: true });
+// No native context menu / selection callout on a long-pressed paragraph.
+document.addEventListener('contextmenu', (e) => {
+  if (e.target.closest && e.target.closest('#chapter-body .translation-block, #chapter-body p')) e.preventDefault();
+});
 
 
 // ═══════════════════════════════
@@ -24745,6 +25448,8 @@ buildSidebar = function(q) {
   // ── State ──────────────────────────────────────────────────────────────────
   let _ttsParas    = [];
   let _ttsIdx      = 0;
+  let _wdIdx = -1, _wdTries = 0; // audio-start watchdog bookkeeping
+  let _mcCurIdx    = 0; // index of the unit currently being spoken (for lock-screen skip)
   let _ttsActive   = false;
   // True when playback was paused mid-chapter (button tapped while playing)
   // rather than fully stopped — _ttsParas/_ttsIdx are kept intact so the next
@@ -24938,7 +25643,35 @@ buildSidebar = function(q) {
   }
   // Resolve a single audio file URL via the native plugin if available,
   // otherwise return the relative path the WebView already understands.
+  // Capacitor 8's iOS file handler answers media (.mp3) requests with a
+  // status-less response that fetch() reports as !ok even though bytes arrive.
+  // On iOS we therefore read clips through the native plugin (base64) and wrap
+  // them in a Response-like object; elsewhere a normal fetch is used.
+  function _isIOSNative() {
+    return !!(window.Capacitor && typeof window.Capacitor.getPlatform === 'function'
+      && window.Capacitor.getPlatform() === 'ios' && _hasNativeAudioPack());
+  }
+  async function _fetchLocalAudio(url) {
+    if (typeof url === 'string' && url.startsWith('jbpack:')) {
+      const [lang, chapter, paragraph, speaker] = url.slice(7).split('|');
+      try {
+        const r = await window.Capacitor.Plugins.AudioPack.readFile({ lang, chapter, paragraph, speaker });
+        const bin = atob(r.data);
+        const buf = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+        return { ok: true, arrayBuffer: async () => buf.buffer };
+      } catch (e) {
+        window._lastAudioErr = String((e && e.message) || e);
+        console.warn('[AudioPack] readFile failed:', window._lastAudioErr);
+        return { ok: false };
+      }
+    }
+    return fetch(url);
+  }
   async function _resolveAudioUrl(lang, chapter, paragraph, speaker) {
+    if (_isIOSNative() && _ASSET_PACK_LANGS.has(lang)) {
+      return 'jbpack:' + [lang, chapter, paragraph, speaker].join('|');
+    }
     if (_hasNativeAudioPack() && _ASSET_PACK_LANGS.has(lang)) {
       try {
         const res = await window.Capacitor.Plugins.AudioPack.getFileUri({
@@ -24957,6 +25690,8 @@ buildSidebar = function(q) {
         }
       } catch (err) {
         // Fall through to the relative-path URL below.
+        window._lastAudioErr = String((err && err.message) || err);
+        console.warn('[AudioPack] getFileUri failed:', window._lastAudioErr);
       }
     }
     const fname = `${lang}_ch${chapter}_p${paragraph}_${speaker}.mp3`;
@@ -25755,18 +26490,31 @@ buildSidebar = function(q) {
     if (!_audioCtx || _audioCtx.state === 'closed') {
       _audioCtx = new (window.AudioContext || window.webkitAudioContext)();
     }
-    if (_audioCtx.state === 'suspended') _audioCtx.resume();
+    // iOS WebKit also reports 'interrupted' (after a lock / audio-session change);
+    // that state must be resumed too, not just 'suspended'.
+    if (_audioCtx.state !== 'running') { try { _audioCtx.resume(); } catch (e) {} }
     return _audioCtx;
   }
 
   // _getAudioCtx()'s resume() call above is fire-and-forget — decodeAudioData
   // was being called immediately after, before the context had actually left
   // 'suspended', which can silently produce no sound on Android. This awaits
-  // resume() to actually finish first.
+  // resume() to actually finish first. If the context refuses to come back
+  // (stuck 'interrupted' on iOS after a pause/lock), it is replaced by a fresh
+  // one so Resume always works.
   async function _getAudioCtxAsync() {
-    const ctx = _getAudioCtx();
-    if (ctx.state === 'suspended') {
-      try { await ctx.resume(); } catch(e) {}
+    let ctx = _getAudioCtx();
+    const tryResume = async (c) => {
+      try { await Promise.race([c.resume(), new Promise(r => setTimeout(r, 800))]); } catch (e) {}
+    };
+    if (ctx.state !== 'running') {
+      await tryResume(ctx);
+      if (ctx.state !== 'running') {
+        try { ctx.close(); } catch (e) {}
+        _audioCtx = null;
+        ctx = _getAudioCtx();
+        await tryResume(ctx);
+      }
     }
     return ctx;
   }
@@ -25807,6 +26555,7 @@ buildSidebar = function(q) {
       _ttsStop(_ttsActive && idx >= _ttsParas.length);
       return;
     }
+    _mcCurIdx = idx;
     _updateProgress(idx);
     _highlightPara(idx, subIdx);
     // Give the browser a chance to actually paint the scroll triggered above
@@ -25822,7 +26571,10 @@ buildSidebar = function(q) {
     // visible lag. rAF-then-setTimeout(0) pushes the continuation into the
     // macrotask queue *after* that frame has had a chance to actually flush,
     // which is a more reliable "wait until painted" than rAF alone.
-    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
+    // rAF never fires while the app is backgrounded (lock screen / other app),
+    // which would stall background narration between clips — skip the paint
+    // wait entirely when hidden.
+    if (!document.hidden) await new Promise(r => requestAnimationFrame(() => setTimeout(r, 0)));
     if (!_ttsActive) return;
 
     const para     = _ttsParas[idx];
@@ -25878,7 +26630,7 @@ buildSidebar = function(q) {
       const audioUrl = await _resolveAudioUrl(_curLang, chStr, pStr, spk);
       console.log(`[TTS] idx=${idx} file=${fname} speaker=${spk} text="${para.text.slice(0,60)}..."`);
       try {
-        const localRes = await fetch(audioUrl);
+        const localRes = await _fetchLocalAudio(audioUrl);
         if (localRes.ok) {
           const arrayBuf = await localRes.arrayBuffer();
           if (!_ttsActive) return;
@@ -25889,6 +26641,7 @@ buildSidebar = function(q) {
           return;
         }
       } catch(e) {
+        window._lastAudioErr = 'fetch ' + audioUrl + ': ' + String((e && e.message) || e);
         console.warn(`Local TTS fetch failed for ${fname}:`, e);
       }
       // For local-only TTS languages, don't fall through to ElevenLabs.
@@ -25904,8 +26657,8 @@ buildSidebar = function(q) {
           _showAudioPackMissingModal(_curLang);
           return;
         }
-        console.error(`Local audio file not found: audio/${_curLang}/${fname}`);
-        showToast(`Audio file not found: ${fname}`);
+        console.error(`Local audio file not found: audio/${_curLang}/${fname}`, window._lastAudioErr || '');
+        showToast(`Audio file not found: ${fname}` + (window._lastAudioErr ? ' — ' + window._lastAudioErr.slice(0, 140) : ''));
         _speakElevenLabs(idx + 1); // skip to next unit (English / unexpected)
         return;
       }
@@ -26000,6 +26753,26 @@ buildSidebar = function(q) {
     const sourceStartTime = ctx.currentTime;
     source.start(0, offsetSec);
     _currentSource = source;
+    // Watchdog: if the audio engine never actually starts moving (stuck suspended /
+    // interrupted on iOS), rebuild it and replay this unit; give up politely after 2 tries.
+    const _wdT0 = ctx.currentTime;
+    setTimeout(() => {
+      if (!_ttsActive || _currentSource !== source) return;
+      if (ctx.state === 'running' && ctx.currentTime > _wdT0 + 0.02) return;
+      if (_wdIdx !== idx) { _wdIdx = idx; _wdTries = 0; }
+      if (_wdTries++ >= 2) {
+        _ttsPause();
+        showToast('Audio could not start — tap Listen to try again.');
+        return;
+      }
+      try { source.onended = null; source.stop(); } catch (e) {}
+      _currentSource = null;
+      _clearSubHighlightTimers();
+      _stopAutoScroll();
+      try { ctx.close(); } catch (e) {}
+      if (_audioCtx === ctx) _audioCtx = null;
+      _speakElevenLabs(idx, subIdx);
+    }, 1500);
     // Re-highlight at the moment audio actually starts (decode can take time on Android)
     _highlightPara(idx, subIdx);
     // If this unit merges several paragraphs of continuous speech into one
@@ -26036,7 +26809,7 @@ buildSidebar = function(q) {
     const promise = (async () => {
       try {
         const audioUrl = await _resolveAudioUrl(_curLang, chStr, pStr, spk);
-        const res = await fetch(audioUrl);
+        const res = await _fetchLocalAudio(audioUrl);
         if (!res.ok) return null;
         const arrayBuf = await res.arrayBuffer();
         const ctx = await _getAudioCtxAsync();
@@ -26314,6 +27087,7 @@ buildSidebar = function(q) {
     _ttsIdx    = 0;
     if (_ttsParas.length) _ttsParas.forEach(p => (p.els || [p.el]).forEach(el => el.classList.remove('tts-reading')));
     _ttsParas = [];
+    if (reachedEnd && window._clearSleepTimer) window._clearSleepTimer();
     const ctrl = document.getElementById('tts-controls');
     const bar  = document.getElementById('tts-progress-bar');
     _setTtsUIActive(false);
@@ -26463,6 +27237,7 @@ buildSidebar = function(q) {
   // paused mid-chapter; only actual playback shows the Pause state.
   function _setTtsUIActive(active) {
     if (active) _acquireWakeLock(); else _releaseWakeLock();
+    if (window._mcSync) { try { window._mcSync(active, _ttsPaused); } catch(e) {} }
     const ui = TRANSLATIONS[getStoredLang()]?.ui || {};
     // Three distinct labels share this one play/pause-shaped button: Pause
     // while actually playing, Resume when paused mid-chapter (tap picks up
@@ -26513,15 +27288,35 @@ buildSidebar = function(q) {
 
   // ── Resume playback from the paragraph where it was paused ────────────────
   function _ttsResume() {
+    try { _getAudioCtx(); } catch (e) {} // create/resume inside the tap gesture
     _ttsPaused = false;
     _ttsActive = true;
     _setTtsUIActive(true);
     _speakElevenLabs(_ttsIdx);
   }
 
+  // ── Public: skip to the previous/next narration unit (lock-screen controls) ──
+  window._ttsSkip = function(delta) {
+    if (!_ttsParas.length) return;
+    const target = Math.max(0, Math.min(_ttsParas.length - 1, _mcCurIdx + delta));
+    if (_currentSource) {
+      try { _currentSource.onended = null; _currentSource.stop(); } catch(e) {}
+      _currentSource = null;
+    }
+    _clearSubHighlightTimers();
+    _clearPrefetchCache();
+    _ttsIdx = target;
+    _ttsPaused = false;
+    _ttsActive = true;
+    _setTtsUIActive(true);
+    _speakElevenLabs(target);
+  };
+  window._ttsIsActive = function() { return _ttsActive; };
+
   // ── Public: toggle Listen/Pause ────────────────────────────────────────────
   let _ttsStarting = false; // guard against rapid double-tap
   window.toggleTTS = async function() {
+    try { _getAudioCtx(); } catch (e) {} // create/resume inside the tap gesture (iOS)
     if (_ttsActive) { _ttsPause(); return; }
     if (_ttsPaused) { _ttsResume(); return; }
     if (_ttsStarting) return;
@@ -26648,6 +27443,7 @@ buildSidebar = function(q) {
 
   // ── Public: start TTS from a specific para-wrap element ───────────────────
   window.ttsStartFrom = async function(wrap) {
+    try { _getAudioCtx(); } catch (e) {} // create/resume inside the tap gesture (iOS)
     const _curLang = document.getElementById('langSelect')?.value || 'en';
     const _hasLocal = _LOCAL_TTS_LANGS.has(_curLang);
     // Probe the FR/HI/TH asset pack up front so we surface a proper modal
@@ -27375,16 +28171,9 @@ buildSidebar = function(q) {
                  : _elVoiceM;
     if (!voiceF || !voiceM) { showToast('Select female & male voices first.'); return; }
 
-    // Load JSZip from CDN if not already present
-    if (!window.JSZip) {
-      showToast('Loading JSZip…');
-      await new Promise((resolve, reject) => {
-        const s = document.createElement('script');
-        s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
-        s.onload = resolve; s.onerror = reject;
-        document.head.appendChild(s);
-      }).catch(() => { showToast('Could not load JSZip — check internet connection.'); throw new Error('JSZip load failed'); });
-    }
+    // Developer-only export (its UI is permanently hidden in shipped builds). The app
+    // never downloads and runs third-party scripts, so there is no JSZip loader here.
+    if (!window.JSZip) { showToast('Export is not available in this build.'); return; }
 
     // ── Read entire IDB cache in one shot ──────────────────────────────────────
     showToast('Reading audio cache…');
@@ -27817,6 +28606,7 @@ document.addEventListener('DOMContentLoaded', () => {
 //    given WebView doesn't reliably surface visibilitychange when its
 //    hosting Activity/ViewController is backgrounded.
 document.addEventListener('visibilitychange', () => {
+  if (window._mcBackgroundOK) return; // native media session keeps narration alive in background
   if (document.visibilityState === 'hidden' && window._ttsPauseIfPlaying) {
     window._ttsPauseIfPlaying();
   }
@@ -27825,6 +28615,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const CapApp = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App;
   if (CapApp && typeof CapApp.addListener === 'function') {
     CapApp.addListener('pause', () => {
+      if (window._mcBackgroundOK) return;
       if (window._ttsPauseIfPlaying) window._ttsPauseIfPlaying();
     });
     // Android back button/gesture: without this, back falls through to

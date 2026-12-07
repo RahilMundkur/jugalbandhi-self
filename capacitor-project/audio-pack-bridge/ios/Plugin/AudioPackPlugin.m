@@ -7,4 +7,5 @@ CAP_PLUGIN(AudioPackPlugin, "AudioPack",
     CAP_PLUGIN_METHOD(getStatus,   CAPPluginReturnPromise);
     CAP_PLUGIN_METHOD(getFileUri,  CAPPluginReturnPromise);
     CAP_PLUGIN_METHOD(requestPack, CAPPluginReturnPromise);
+    CAP_PLUGIN_METHOD(readFile,    CAPPluginReturnPromise);
 )

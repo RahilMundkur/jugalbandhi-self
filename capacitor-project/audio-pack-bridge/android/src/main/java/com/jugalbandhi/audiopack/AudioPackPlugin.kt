@@ -65,6 +65,20 @@ class AudioPackPlugin : Plugin() {
         val lang = call.getString("lang") ?: return call.reject("lang required")
         val packName = packNameFor(lang)
 
+        // If the pack's files are on disk, it's available regardless of what
+        // Play's state service reports. After a crash/cold start getPackStates
+        // can briefly answer NOT_INSTALLED/UNKNOWN for a pack that is present.
+        try {
+            val loc = packManager.getPackLocation(packName)
+            if (loc != null && loc.assetsPath() != null &&
+                File(loc.assetsPath(), "audio/$lang").isDirectory) {
+                val ret = JSObject()
+                ret.put("status", "available")
+                call.resolve(ret)
+                return
+            }
+        } catch (e: Exception) { /* fall through to Play state */ }
+
         val state = packManager.getPackStates(listOf(packName))
         state.addOnSuccessListener { result ->
             val ps = result.packStates()[packName]

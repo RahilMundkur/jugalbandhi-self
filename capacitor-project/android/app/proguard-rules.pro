@@ -23,6 +23,7 @@
 # Jugalbandhi custom Capacitor plugins (called from JavaScript by name)
 -keep class com.jugalbandhi.audiopack.** { *; }
 -keep class com.jugalbandhi.crashreport.** { *; }
+-keep class com.jugalbandhi.mediacontrols.** { *; }
 
 # Capacitor plugin annotations and JS-callable methods
 -keepattributes *Annotation*

@@ -820,8 +820,8 @@ android {
         // audio regeneration for all 7 language packs against the corrected
         // text, and text-rendering fixes (endnote superscript, quote
         // typography). Web assets and audio only, no native code changes.
-        versionCode 79
-        versionName "3.3.1"
+        versionCode 108
+        versionName "3.5.1"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

@@ -27,15 +27,15 @@ def capacitor_pods
   pod 'CapacitorCordova', :path => '../../node_modules/@capacitor/ios'
   pod 'CapacitorApp', :path => '../../node_modules/@capacitor/app'
   pod 'CapacitorFilesystem', :path => '../../node_modules/@capacitor/filesystem'
+  pod 'CapacitorHaptics', :path => '../../node_modules/@capacitor/haptics'
+  pod 'CapacitorLocalNotifications', :path => '../../node_modules/@capacitor/local-notifications'
   pod 'CapacitorPreferences', :path => '../../node_modules/@capacitor/preferences'
   pod 'CapacitorScreenOrientation', :path => '../../node_modules/@capacitor/screen-orientation'
   pod 'CapacitorShare', :path => '../../node_modules/@capacitor/share'
   pod 'CapacitorSplashScreen', :path => '../../node_modules/@capacitor/splash-screen'
   pod 'AudioPackBridge', :path => '../../audio-pack-bridge'
-  # Firebase Crashlytics + Analytics bridge, mirroring Android's
-  # crash-report-bridge. Safe to keep even before GoogleService-Info.plist
-  # exists — see CrashReportPlugin.swift, which no-ops until then.
   pod 'CrashReportBridge', :path => '../../crash-report-bridge'
+  pod 'MediaControlsBridge', :path => '../../media-controls-bridge'
 end
 
 target 'App' do

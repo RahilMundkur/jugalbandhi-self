@@ -21,15 +21,18 @@ public class AudioPackPlugin: CAPPlugin, CAPBridgedPlugin {
     public let pluginMethods: [CAPPluginMethod] = [
         CAPPluginMethod(name: "getStatus",   returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "getFileUri",  returnType: CAPPluginReturnPromise),
-        CAPPluginMethod(name: "requestPack", returnType: CAPPluginReturnPromise)
+        CAPPluginMethod(name: "requestPack", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "readFile",    returnType: CAPPluginReturnPromise)
     ]
 
     // Cache so we don't re-create the request for every probe. Keep the
     // request alive while resources are in use; iOS frees them when the
     // request is released (and progress goes back to "missing").
     private var activeRequests: [String: NSBundleResourceRequest] = [:]
+    private var progressObservers: [String: NSKeyValueObservation] = [:]
 
-    private func tagFor(_ lang: String) -> String { "audio_\(lang)" }
+    // zh-tw -> audio_zh_tw (matches the ODR tag / Android pack naming)
+    private func tagFor(_ lang: String) -> String { "audio_" + lang.replacingOccurrences(of: "-", with: "_") }
 
     private func canaryFilename(_ lang: String) -> String {
         // One file per pack guaranteed to exist — used to confirm the pack
@@ -55,11 +58,29 @@ public class AudioPackPlugin: CAPPlugin, CAPBridgedPlugin {
         }
 
         // If we already have a kept-alive request for this tag, treat the
-        // pack as available. Otherwise tell JS to request a download.
+        // pack as available.
         if activeRequests[tag] != nil {
             call.resolve(["status": "available"])
-        } else {
-            call.resolve(["status": "missing"])
+            return
+        }
+
+        // After a cold launch we hold no request, so the pack's files are not
+        // mounted in the bundle even though iOS still has them on the device.
+        // Ask iOS (without downloading anything) whether the tag is already
+        // on the device; if so it is pinned and mounted for this session and
+        // the JS side skips the download prompt. A fresh request is used and
+        // discarded when the content is not there (see requestPack's note on
+        // not reusing requests).
+        let probe = NSBundleResourceRequest(tags: [tag])
+        probe.conditionallyBeginAccessingResources { available in
+            DispatchQueue.main.async {
+                if available {
+                    self.activeRequests[tag] = probe   // keep alive: content stays mounted
+                    call.resolve(["status": "available"])
+                } else {
+                    call.resolve(["status": "missing"])
+                }
+            }
         }
     }
 
@@ -85,6 +106,27 @@ public class AudioPackPlugin: CAPPlugin, CAPBridgedPlugin {
         call.resolve(ret)
     }
 
+    /// Returns the clip's bytes as base64. Used instead of fetching a
+    /// capacitor://.../_capacitor_file_/ URL: Capacitor 8's iOS file handler
+    /// answers .mp3 requests with a status-less response that fetch() rejects.
+    @objc func readFile(_ call: CAPPluginCall) {
+        guard let lang      = call.getString("lang")      else { return call.reject("lang required") }
+        guard let chapter   = call.getString("chapter")   else { return call.reject("chapter required") }
+        guard let paragraph = call.getString("paragraph") else { return call.reject("paragraph required") }
+        guard let speaker   = call.getString("speaker")   else { return call.reject("speaker required") }
+        let basename = "\(lang)_ch\(chapter)_p\(paragraph)_\(speaker)"
+        guard let fileUrl = Bundle.main.url(forResource: basename, withExtension: "mp3") else {
+            let canary = Bundle.main.url(forResource: canaryFilename(lang), withExtension: "mp3") != nil
+            return call.reject("not in bundle: \(basename).mp3 (pack canary present: \(canary), active request: \(activeRequests[tagFor(lang)] != nil))")
+        }
+        do {
+            let data = try Data(contentsOf: fileUrl, options: .mappedIfSafe)
+            call.resolve(["data": data.base64EncodedString()])
+        } catch {
+            call.reject("read failed: \(error.localizedDescription)")
+        }
+    }
+
     @objc func requestPack(_ call: CAPPluginCall) {
         guard let lang = call.getString("lang") else {
             return call.reject("lang required")
@@ -99,8 +141,20 @@ public class AudioPackPlugin: CAPPlugin, CAPBridgedPlugin {
         req.loadingPriority = NSBundleResourceRequestLoadingPriorityUrgent
         activeRequests[tag] = req
 
+        // Stream real download progress to the JS ring ('packProgress', same
+        // payload shape as the Android plugin).
+        progressObservers[tag]?.invalidate()
+        progressObservers[tag] = req.progress.observe(\.fractionCompleted, options: [.new]) { [weak self] prog, _ in
+            let frac = prog.fractionCompleted
+            DispatchQueue.main.async {
+                self?.notifyListeners("packProgress", data: ["lang": lang, "status": "downloading", "progress": frac])
+            }
+        }
+
         req.beginAccessingResources { error in
             DispatchQueue.main.async {
+                self.progressObservers[tag]?.invalidate()
+                self.progressObservers.removeValue(forKey: tag)
                 if let error = error {
                     // Drop the request so the next call can retry cleanly.
                     self.activeRequests.removeValue(forKey: tag)

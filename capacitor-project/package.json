@@ -25,18 +25,21 @@
   "dependencies": {
     "@capacitor/android": "^8.0.0",
     "@capacitor/app": "^8.0.0",
-    "@capacitor/core": "^8.0.0",
+    "@capacitor/core": "^8.6.3",
     "@capacitor/filesystem": "^8.0.0",
-    "@capacitor/ios": "^8.0.0",
+    "@capacitor/haptics": "^8.0.0",
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/local-notifications": "^8.0.0",
     "@capacitor/preferences": "^8.0.0",
     "@capacitor/screen-orientation": "^8.0.0",
     "@capacitor/share": "^8.0.0",
     "@capacitor/splash-screen": "^8.0.0",
     "audio-pack-bridge": "file:./audio-pack-bridge",
-    "crash-report-bridge": "file:./crash-report-bridge"
+    "crash-report-bridge": "file:./crash-report-bridge",
+    "media-controls-bridge": "file:./media-controls-bridge"
   },
   "devDependencies": {
-    "@capacitor/cli": "^8.0.0",
+    "@capacitor/cli": "^8.6.3",
     "typescript": "^5.4.0"
   }
 }

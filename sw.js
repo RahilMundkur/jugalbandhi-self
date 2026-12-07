@@ -10,7 +10,7 @@ const CACHE_VERSION = 'jb-v1';
 // the browser to register a new worker, re-run install() against the
 // current CORE_ASSETS, and (via the activate handler below) delete the old
 // cache entirely instead of leaving stale entries mixed in with fresh ones.
-const CORE_CACHE   = 'jb-core-v28';
+const CORE_CACHE   = 'jb-core-v43';
 // Bump this whenever an already-shipped audio file's CONTENT changes at the
 // same filename/URL (e.g. re-splicing a paragraph's clip) — the fetch
 // handler below is cache-first for audio, so a web/PWA user who already

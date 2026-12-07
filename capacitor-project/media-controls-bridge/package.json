@@ -1,0 +1,24 @@
+{
+  "name": "media-controls-bridge",
+  "version": "1.0.0",
+  "description": "Capacitor plugin: Now Playing / lock-screen & notification media controls for narration (iOS and Android).",
+  "main": "dist/plugin.cjs.js",
+  "files": [
+    "android/",
+    "ios/",
+    "MediaControlsBridge.podspec"
+  ],
+  "author": "Rahil Mundkur",
+  "license": "UNLICENSED",
+  "peerDependencies": {
+    "@capacitor/core": "^8.0.0"
+  },
+  "capacitor": {
+    "ios": {
+      "src": "ios"
+    },
+    "android": {
+      "src": "android"
+    }
+  }
+}
